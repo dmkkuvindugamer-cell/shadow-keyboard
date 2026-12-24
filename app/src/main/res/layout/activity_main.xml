@@ -37,7 +37,7 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <!-- Account Card (More tab එකේ උඩින්ම පෙන්වයි) -->
+            <!-- Account Card -->
             <LinearLayout
                 android:id="@+id/card_account"
                 android:layout_width="match_parent"
@@ -75,7 +75,7 @@
                     android:textSize="12sp" />
             </LinearLayout>
 
-            <!-- Custom Photo Theme Card -->
+            <!-- Themes & Custom Photo Card -->
             <LinearLayout
                 android:id="@+id/card_custom_photo"
                 android:layout_width="match_parent"
@@ -88,16 +88,23 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="CUSTOM PHOTO THEME"
+                    android:text="KEYBOARD THEME"
                     android:textColor="#00FFFF"
                     android:textSize="12sp"
                     android:textStyle="bold" />
+
+                <Spinner
+                    android:id="@+id/sp_kb_theme"
+                    android:layout_width="match_parent"
+                    android:layout_height="42dp"
+                    android:layout_marginTop="6dp"
+                    android:background="#120B24" />
 
                 <TextView
                     android:id="@+id/tv_custom_photo_status"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="6dp"
                     android:text="No custom photo selected"
                     android:textColor="#E0E0FF"
                     android:textSize="12sp" />
@@ -131,7 +138,7 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Core 5 Controls Card -->
+            <!-- Core Controls Card -->
             <LinearLayout
                 android:id="@+id/card_core_settings"
                 android:layout_width="match_parent"
@@ -178,7 +185,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
                     android:checked="true"
-                    android:text="Singlish → Sinhala Converter (e.g. kohomada → කොහොමද)"
+                    android:text="Singlish → Sinhala Converter"
                     android:textColor="#FFFFFF" />
 
                 <com.google.android.material.switchmaterial.SwitchMaterial
@@ -200,7 +207,7 @@
                     android:textColor="#FFFFFF" />
             </LinearLayout>
 
-            <!-- Info / Clipboard Output Box -->
+            <!-- Info Box -->
             <TextView
                 android:id="@+id/tv_section_body"
                 android:layout_width="match_parent"
@@ -213,7 +220,7 @@
         </LinearLayout>
     </ScrollView>
 
-    <!-- Bottom Tabs: Menu, Themes, Settings, About, More -->
+    <!-- Bottom Tabs -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="52dp"
@@ -235,9 +242,9 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:backgroundTint="#28184D"
+            android:backgroundTint="#A020F0"
             android:text="Themes"
-            android:textColor="#FFFFFF"
+            android:textColor="#00FFFF"
             android:textSize="10sp" />
 
         <Button
@@ -245,9 +252,9 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:backgroundTint="#A020F0"
+            android:backgroundTint="#28184D"
             android:text="Settings"
-            android:textColor="#00FFFF"
+            android:textColor="#FFFFFF"
             android:textSize="10sp" />
 
         <Button

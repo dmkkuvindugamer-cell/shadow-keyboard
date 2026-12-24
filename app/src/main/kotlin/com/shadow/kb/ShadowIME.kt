@@ -4,8 +4,10 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Rect
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.GradientDrawable
 import android.inputmethodservice.InputMethodService
+import android.net.Uri
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -24,13 +26,16 @@ class ShadowIME : InputMethodService() {
     private val singlishBuffer = StringBuilder()
     private var lastConvertedLength = 0
 
-    // Swipe typing state
     private var isSwiping = false
     private var lastSwipedKey: String? = null
     private val swipeWordBuilder = StringBuilder()
 
-    // Calculator state
     private val calcInput = StringBuilder()
+
+    // Active theme palette
+    private var keyBgHex = "#252529"
+    private var hintColorHex = "#C8C8D2"
+    private var accentColorHex = "#00FFFF"
 
     private val sinhalaMap = mapOf(
         "q" to "ද", "w" to "ව", "e" to "එ", "r" to "ර", "t" to "ට",
@@ -49,6 +54,10 @@ class ShadowIME : InputMethodService() {
         val view = layoutInflater.inflate(R.layout.keyboard_view, null)
         val prefs = getSharedPreferences("shadow_kb_prefs", Context.MODE_PRIVATE)
 
+        val themeName = prefs.getString("pref_kb_theme", "Shadow Neon") ?: "Shadow Neon"
+        val customPhotoUri = prefs.getString("custom_photo_uri", null)
+        applyKeyboardTheme(view, themeName, customPhotoUri)
+
         val showNumberRow = prefs.getBoolean("pref_number_row", true)
         val singlishEnabled = prefs.getBoolean("pref_singlish_mode", true)
         val sizePref = prefs.getString("pref_kb_size", "Normal (100%)") ?: "Normal (100%)"
@@ -61,6 +70,7 @@ class ShadowIME : InputMethodService() {
 
         btnToggle = view.findViewById(R.id.btn_si_toggle)
         tvStatus = view.findViewById(R.id.tv_kb_status)
+        tvStatus.setTextColor(Color.parseColor(accentColorHex))
 
         val calcPanel = view.findViewById<LinearLayout>(R.id.panel_calculator)
         val notePanel = view.findViewById<LinearLayout>(R.id.panel_notepad)
@@ -68,7 +78,6 @@ class ShadowIME : InputMethodService() {
         val etNote = view.findViewById<EditText>(R.id.et_quick_note)
         etNote.setText(prefs.getString("saved_quick_note", ""))
 
-        // Voice typing button
         view.findViewById<Button>(R.id.btn_voice).setOnClickListener {
             val intent = Intent(this, MainActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -77,19 +86,16 @@ class ShadowIME : InputMethodService() {
             startActivity(intent)
         }
 
-        // Calculator toggle
         view.findViewById<Button>(R.id.btn_calc_toggle).setOnClickListener {
             notePanel.visibility = View.GONE
             calcPanel.visibility = if (calcPanel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
         }
 
-        // Note Pad toggle
         view.findViewById<Button>(R.id.btn_note_toggle).setOnClickListener {
             calcPanel.visibility = View.GONE
             notePanel.visibility = if (notePanel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
         }
 
-        // Calculator buttons
         fun appendCalc(token: String) {
             calcInput.append(token)
             tvCalcExpr.text = calcInput.toString()
@@ -121,7 +127,6 @@ class ShadowIME : InputMethodService() {
             currentInputConnection?.commitText(textToInsert, 1)
         }
 
-        // Note Pad actions
         view.findViewById<Button>(R.id.btn_note_save).setOnClickListener {
             prefs.edit().putString("saved_quick_note", etNote.text.toString()).apply()
             tvStatus.text = "NOTE SAVED"
@@ -241,6 +246,44 @@ class ShadowIME : InputMethodService() {
         return view
     }
 
+    private fun applyKeyboardTheme(root: View, themeName: String, photoUriStr: String?) {
+        when (themeName) {
+            "Crimson Shadow" -> {
+                root.setBackgroundColor(Color.parseColor("#1A0510"))
+                keyBgHex = "#330B1E"
+                hintColorHex = "#FF85B8"
+                accentColorHex = "#FF007F"
+            }
+            "Cyber Violet" -> {
+                root.setBackgroundColor(Color.parseColor("#180A2E"))
+                keyBgHex = "#2A144D"
+                hintColorHex = "#D8A8FF"
+                accentColorHex = "#C060FF"
+            }
+            "Custom Photo" -> {
+                root.setBackgroundColor(Color.parseColor("#120B24"))
+                keyBgHex = "#CC1E1338"
+                hintColorHex = "#00FFFF"
+                accentColorHex = "#00FFFF"
+                if (!photoUriStr.isNullOrBlank()) {
+                    try {
+                        val stream = contentResolver.openInputStream(Uri.parse(photoUriStr))
+                        val drawable = BitmapDrawable(resources, stream)
+                        root.background = drawable
+                    } catch (_: Exception) {
+                        root.setBackgroundColor(Color.parseColor("#120B24"))
+                    }
+                }
+            }
+            else -> {
+                root.setBackgroundColor(Color.parseColor("#120B24"))
+                keyBgHex = "#252529"
+                hintColorHex = "#00FFFF"
+                accentColorHex = "#00FFFF"
+            }
+        }
+    }
+
     private fun evalSimpleExpression(expr: String): String {
         if (expr.isBlank()) return "0"
         return try {
@@ -312,7 +355,7 @@ class ShadowIME : InputMethodService() {
     private fun keyBgDrawable(): GradientDrawable {
         return GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
-            setColor(Color.parseColor("#252529"))
+            setColor(Color.parseColor(keyBgHex))
             cornerRadius = 14f
         }
     }
@@ -347,7 +390,7 @@ class ShadowIME : InputMethodService() {
             tag = "hint"
             text = siChar
             textSize = 10f
-            setTextColor(Color.parseColor("#C8C8D2"))
+            setTextColor(Color.parseColor(hintColorHex))
             gravity = Gravity.TOP or Gravity.END
             setPadding(0, 4, 8, 0)
             layoutParams = FrameLayout.LayoutParams(
