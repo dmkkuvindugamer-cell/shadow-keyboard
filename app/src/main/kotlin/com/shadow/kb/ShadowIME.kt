@@ -753,7 +753,8 @@ class ShadowIME : InputMethodService() {
                         root.background = BitmapDrawable(resources, stream)
                     } catch (_: Exception) {
                         root.setBackgroundColor(Color.parseColor("#120B24"))
-                    }
+        } catch (_: Exception) {
+        }
                 }
             }
             else -> {
@@ -770,7 +771,8 @@ class ShadowIME : InputMethodService() {
                 val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
                 am.playSoundEffect(AudioManager.FX_KEYPRESS_STANDARD)
             } catch (_: Exception) {
-            }
+        } catch (_: Exception) {
+        }
         }
         if (hapticEnabled) {
             try {
@@ -784,7 +786,8 @@ class ShadowIME : InputMethodService() {
                     v.vibrate(14)
                 }
             } catch (_: Exception) {
-            }
+        } catch (_: Exception) {
+        }
         }
     }
 
@@ -1241,5 +1244,6 @@ class ShadowIME : InputMethodService() {
         syncTopLanguageButtons()
     }
 
-}
+        } catch (_: Exception) {
+        }
 }}}}}}
