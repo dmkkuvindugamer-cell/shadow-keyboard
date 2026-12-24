@@ -464,8 +464,20 @@ class ShadowIME : InputMethodService() {
 
         btnTbEmoji?.setOnClickListener {
             playKeyFeedback()
-            val strip = emojiStrip ?: return@setOnClickListener
-            strip.visibility = if (strip.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+            val pickerPanel = view.findViewById<View>(R.id.emoji_picker_panel)
+            val strip = emojiStrip
+            if (pickerPanel != null) {
+                if (pickerPanel.visibility == View.VISIBLE) {
+                    pickerPanel.visibility = View.GONE
+                    strip?.visibility = View.GONE
+                } else {
+                    populateEmojiPickerPanel(view)
+                    pickerPanel.visibility = View.VISIBLE
+                    strip?.visibility = View.VISIBLE
+                }
+            } else if (strip != null) {
+                strip.visibility = if (strip.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+            }
         }
 
         fun insertTextNow(txtVal: String) {
@@ -763,6 +775,45 @@ class ShadowIME : InputMethodService() {
     }
 
     private val shadowEmojiCatalog = listOf("😀", "😃", "😄", "😁", "😆", "😅", "😂", "🤣", "🥲", "🥹", "☺️", "😊", "😇", "🙂", "🙃", "😉", "😌", "😍", "🥰", "😘", "😗", "😙", "😚", "😋", "😛", "😝", "😜", "🤪", "🤨", "🧐", "🤓", "😎", "🥸", "🤩", "🥳", "😏", "😒", "😞", "😔", "😟", "😕", "🙁", "☹️", "😣", "😖", "😫", "😩", "🥺", "😢", "😭", "😮‍💨", "😤", "😠", "😡", "🤬", "🤯", "😳", "🥵", "🥶", "😱", "😨", "😰", "😥", "😓", "🫣", "🫡", "🤔", "🫢", "🤭", "🤫", "🤥", "😶", "😶‍🌫️", "😐", "😑", "😬", "🫠", "🙄", "😯", "😦", "😧", "😮", "😲", "🥱", "😴", "🤤", "😪", "😵", "😵‍💫", "🫥", "🤐", "🥴", "🤢", "🤮", "🤧", "😷", "🤒", "🤕", "🤑", "🤠", "😈", "👿", "👹", "👺", "🤡", "💩", "👻", "💀", "☠️", "👽", "👾", "🤖", "🎃", "👋", "🤚", "🖐", "✋", "🖖", "👌", "🤌", "🤏", "✌️🤞", "🫰", "🤟", "🤘", "🤙", "🫵", "👈", "👉", "👇", "☝️", "👍", "👎", "✊", "👊", "🤛", "🤜", "👏", "🫶", "🙌", "👐", "🤲", "🤝", "🙏", "✍️", "💅", "🤳", "💪", "👀", "👅", "👄", "🫦", "💋", "❤️", "🩷", "🧡", "💛", "💚", "💙", "🩵", "💜", "🖤", "🩶", "🤍", "🤎", "❤️‍🔥", "❤️‍🩹", "💔", "💕", "💞", "💓", "💗", "💖", "💘", "💝", "✨", "⭐️", "🌟", "💥", "🔥")
+
+    private fun populateEmojiPickerPanel(view: View) {
+        val pickerPanel = view.findViewById<View>(R.id.emoji_picker_panel) ?: return
+        val container = view.findViewById<LinearLayout>(R.id.emoji_picker_container) ?: return
+        if (container.childCount > 0) return
+
+        val perRow = 7
+        var rowLayout: LinearLayout? = null
+        shadowEmojiCatalog.forEachIndexed { idx, emo ->
+            if (idx % perRow == 0) {
+                rowLayout = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply {
+                        topMargin = 4
+                        bottomMargin = 4
+                    }
+                }
+                container.addView(rowLayout)
+            }
+            val btn = Button(this).apply {
+                text = emo
+                textSize = 18f
+                setTextColor(Color.WHITE)
+                setBackgroundColor(Color.parseColor("#1D090E"))
+                layoutParams = LinearLayout.LayoutParams(0, 105, 1f).apply {
+                    setMargins(3, 2, 3, 2)
+                }
+                setOnClickListener {
+                    playKeyFeedback()
+                    insertEmojiItem(emo)
+                }
+            }
+            rowLayout?.addView(btn)
+        }
+        pickerPanel.visibility = View.VISIBLE
+    }
 
     private fun insertEmojiItem(emoji: String) {
         singlishBuffer.clear()

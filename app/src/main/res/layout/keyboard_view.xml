@@ -241,6 +241,21 @@
             android:text="🔥"
             android:textSize="14sp" />
     </LinearLayout>
+    <ScrollView
+        android:id="@+id/emoji_picker_panel"
+        android:layout_width="match_parent"
+        android:layout_height="150dp"
+        android:background="#120508"
+        android:padding="6dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/emoji_picker_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </ScrollView>
+
 
     <LinearLayout
         android:layout_width="match_parent"
