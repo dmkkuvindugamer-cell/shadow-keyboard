@@ -3,11 +3,11 @@
     android:id="@+id/main_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0F0820"
+    android:background="#0B0518"
     android:orientation="vertical"
     android:padding="10dp">
 
-    <!-- Header -->
+    <!-- Top Title Card -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -17,16 +17,16 @@
         android:padding="10dp">
 
         <TextView
-            android:id="@+id/tv_app_title"
+            android:id="@+id/tv_header_title"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="SHADOW KEYBOARD"
-            android:textColor="#00FFFF"
+            android:textColor="#38BDF8"
             android:textSize="22sp"
             android:textStyle="bold" />
 
         <TextView
-            android:id="@+id/tv_conn_status"
+            android:id="@+id/tv_header_sub"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
@@ -35,9 +35,9 @@
             android:textSize="11sp" />
     </LinearLayout>
 
-    <!-- Keyboard Activation Prompt Banner -->
+    <!-- Activation Status & 1. Enable / 2. Select Buttons -->
     <LinearLayout
-        android:id="@+id/banner_ime_setup"
+        android:id="@+id/card_ime_activation"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -46,10 +46,10 @@
         android:padding="10dp">
 
         <TextView
-            android:id="@+id/tv_ime_status_msg"
+            android:id="@+id/tv_ime_status"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Keyboard Activation Required: Enable Shadow Keyboard &amp; select it as active input method."
+            android:text="● Status: Not enabled yet"
             android:textColor="#FF79C6"
             android:textSize="12sp"
             android:textStyle="bold" />
@@ -61,30 +61,33 @@
             android:orientation="horizontal">
 
             <Button
-                android:id="@+id/btn_enable_ime"
+                android:id="@+id/btn_enable_kb"
                 android:layout_width="0dp"
-                android:layout_height="38dp"
+                android:layout_height="40dp"
                 android:layout_weight="1"
-                android:backgroundTint="#A020F0"
+                android:backgroundTint="#9333EA"
                 android:padding="0dp"
-                android:text="1. Enable Keyboard"
+                android:text="1. ENABLE KEYBOARD"
                 android:textColor="#FFFFFF"
-                android:textSize="11sp" />
+                android:textSize="11sp"
+                android:textStyle="bold" />
 
             <Button
-                android:id="@+id/btn_switch_ime"
+                android:id="@+id/btn_select_kb"
                 android:layout_width="0dp"
-                android:layout_height="38dp"
+                android:layout_height="40dp"
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
-                android:backgroundTint="#008B99"
+                android:backgroundTint="#0F766E"
                 android:padding="0dp"
-                android:text="2. Select Shadow"
+                android:text="2. SELECT SHADOW"
                 android:textColor="#FFFFFF"
-                android:textSize="11sp" />
+                android:textSize="11sp"
+                android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
 
+    <!-- Scrollable Tab Content -->
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -96,607 +99,892 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <!-- Account Card -->
+            <!-- MENU TAB SECTION -->
             <LinearLayout
-                android:id="@+id/card_account"
+                android:id="@+id/section_menu"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp"
-                android:background="@drawable/bg_neon_hud_panel"
                 android:orientation="vertical"
-                android:padding="12dp">
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_neon_hud_panel"
+                    android:orientation="vertical"
+                    android:padding="10dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="⌨ Test Keyboard"
+                            android:textColor="#FFFFFF"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_neon_pill"
+                            android:paddingHorizontal="8dp"
+                            android:paddingVertical="2dp"
+                            android:text="● LIVE"
+                            android:textColor="#00FFFF"
+                            android:textSize="10sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="#0D071C"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="8dp">
+
+                        <EditText
+                            android:id="@+id/et_test_typing"
+                            android:layout_width="0dp"
+                            android:layout_height="44dp"
+                            android:layout_weight="1"
+                            android:background="@null"
+                            android:hint="Type here to test..."
+                            android:textColor="#FFFFFF"
+                            android:textColorHint="#7C729E"
+                            android:textSize="13sp" />
+
+                        <Button
+                            android:id="@+id/btn_clear_test"
+                            android:layout_width="34dp"
+                            android:layout_height="34dp"
+                            android:backgroundTint="#251547"
+                            android:padding="0dp"
+                            android:text="✕"
+                            android:textColor="#00FFFF"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </LinearLayout>
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Kasun Perera"
+                    android:layout_marginTop="10dp"
+                    android:text="QUICK ACTIONS"
+                    android:textColor="#38BDF8"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/qa_ai"
+                        android:layout_width="0dp"
+                        android:layout_height="68dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="#1A0E36"
+                        android:padding="4dp"
+                        android:text="✦ AI"
+                        android:textColor="#E9D5FF"
+                        android:textSize="11sp" />
+
+                    <Button
+                        android:id="@+id/qa_translator"
+                        android:layout_width="0dp"
+                        android:layout_height="68dp"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="#1A0E36"
+                        android:padding="4dp"
+                        android:text="🌐 Translate"
+                        android:textColor="#E9D5FF"
+                        android:textSize="11sp" />
+
+                    <Button
+                        android:id="@+id/qa_emoji"
+                        android:layout_width="0dp"
+                        android:layout_height="68dp"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="#1A0E36"
+                        android:padding="4dp"
+                        android:text="☺ Emoji"
+                        android:textColor="#E9D5FF"
+                        android:textSize="11sp" />
+
+                    <Button
+                        android:id="@+id/qa_clipboard"
+                        android:layout_width="0dp"
+                        android:layout_height="68dp"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="#1A0E36"
+                        android:padding="4dp"
+                        android:text="📋 Clip"
+                        android:textColor="#E9D5FF"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/qa_fancy"
+                        android:layout_width="0dp"
+                        android:layout_height="68dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="#1A0E36"
+                        android:padding="4dp"
+                        android:text="Aa Fancy"
+                        android:textColor="#E9D5FF"
+                        android:textSize="11sp" />
+
+                    <Button
+                        android:id="@+id/qa_sticker"
+                        android:layout_width="0dp"
+                        android:layout_height="68dp"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="#1A0E36"
+                        android:padding="4dp"
+                        android:text="☺ Sticker"
+                        android:textColor="#E9D5FF"
+                        android:textSize="11sp" />
+
+                    <Button
+                        android:id="@+id/qa_stats"
+                        android:layout_width="0dp"
+                        android:layout_height="68dp"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="#1A0E36"
+                        android:padding="4dp"
+                        android:text="📊 Stats"
+                        android:textColor="#E9D5FF"
+                        android:textSize="11sp" />
+
+                    <Button
+                        android:id="@+id/qa_more_tools"
+                        android:layout_width="0dp"
+                        android:layout_height="68dp"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="#1A0E36"
+                        android:padding="4dp"
+                        android:text="⋮⋮ More"
+                        android:textColor="#E9D5FF"
+                        android:textSize="11sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- THEMES TAB SECTION -->
+            <LinearLayout
+                android:id="@+id/section_themes"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_neon_hud_panel"
+                android:orientation="vertical"
+                android:padding="12dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="KEYBOARD THEMES &amp; CUSTOM PHOTO"
+                    android:textColor="#00FFFF"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <RadioGroup
+                    android:id="@+id/rg_theme_select"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp">
+
+                    <RadioButton
+                        android:id="@+id/rb_th_cyberpunk"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:text="Neon Cyberpunk"
+                        android:textColor="#FFFFFF" />
+
+                    <RadioButton
+                        android:id="@+id/rb_th_shadow_dark"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Shadow Dark"
+                        android:textColor="#FFFFFF" />
+
+                    <RadioButton
+                        android:id="@+id/rb_th_midnight"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Midnight Purple"
+                        android:textColor="#FFFFFF" />
+
+                    <RadioButton
+                        android:id="@+id/rb_th_matrix"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Matrix Green"
+                        android:textColor="#FFFFFF" />
+
+                    <RadioButton
+                        android:id="@+id/rb_th_photo"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Custom Photo Background"
+                        android:textColor="#00FFFF" />
+                </RadioGroup>
+
+                <Button
+                    android:id="@+id/btn_pick_bg_photo"
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp"
+                    android:layout_marginTop="8dp"
+                    android:backgroundTint="#28184D"
+                    android:text="Pick Custom Photo from Gallery"
+                    android:textColor="#00FFFF"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <!-- SETTINGS TAB SECTION -->
+            <LinearLayout
+                android:id="@+id/section_settings"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="6dp"
+                    android:text="SETTINGS"
                     android:textColor="#FFFFFF"
-                    android:textSize="18sp"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <!-- TYPING -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:background="@drawable/bg_neon_hud_panel"
+                    android:orientation="vertical"
+                    android:padding="10dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="TYPING"
+                        android:textColor="#C084FC"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/sw_auto_correct"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:checked="true"
+                        android:text="Auto Correct — Fix spelling while typing"
+                        android:textColor="#FFFFFF"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <!-- LAYOUT -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:background="@drawable/bg_neon_hud_panel"
+                    android:orientation="vertical"
+                    android:padding="10dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="LAYOUT"
+                        android:textColor="#C084FC"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_kb_height_pct"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="Keyboard Height: 100%"
+                        android:textColor="#FFFFFF"
+                        android:textSize="12sp" />
+
+                    <SeekBar
+                        android:id="@+id/sb_kb_height"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:max="140"
+                        android:min="75"
+                        android:progress="100" />
+
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/sw_number_row"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:checked="true"
+                        android:text="Number Row — Show numbers above letters"
+                        android:textColor="#FFFFFF"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <!-- SOUND & VIBRATION -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:background="@drawable/bg_neon_hud_panel"
+                    android:orientation="vertical"
+                    android:padding="10dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="SOUND &amp; VIBRATION"
+                        android:textColor="#C084FC"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/sw_key_sound"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:checked="false"
+                        android:text="Key Sound — Play sound on each key press"
+                        android:textColor="#FFFFFF"
+                        android:textSize="12sp" />
+
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/sw_haptic_vibe"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:text="Haptic Vibration — Light tap feedback"
+                        android:textColor="#FFFFFF"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <!-- LANGUAGE -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:background="@drawable/bg_neon_hud_panel"
+                    android:orientation="vertical"
+                    android:padding="10dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="LANGUAGE"
+                        android:textColor="#C084FC"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <Spinner
+                        android:id="@+id/sp_kb_lang"
+                        android:layout_width="match_parent"
+                        android:layout_height="40dp"
+                        android:layout_marginTop="4dp"
+                        android:background="#1E103D" />
+                </LinearLayout>
+
+                <!-- PRIVACY -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:background="@drawable/bg_neon_hud_panel"
+                    android:orientation="vertical"
+                    android:padding="10dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="PRIVACY"
+                        android:textColor="#C084FC"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/sw_incognito"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:checked="false"
+                        android:text="Incognito Mode — Don't learn or store typing"
+                        android:textColor="#FFFFFF"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <Button
+                    android:id="@+id/btn_save_apply"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:backgroundTint="#9333EA"
+                    android:text="SAVE &amp; APPLY ALL SETTINGS"
+                    android:textColor="#FFFFFF"
                     android:textStyle="bold" />
 
                 <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center"
+                    android:text="Changes will apply instantly to your keyboard."
+                    android:textColor="#A78BFA"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <!-- MORE TAB SECTION -->
+            <LinearLayout
+                android:id="@+id/section_more"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="kasun.shadow@gmail.com"
-                    android:textColor="#B8C7FF"
+                    android:text="TOOLS"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/bg_neon_hud_panel"
+                    android:orientation="vertical"
+                    android:padding="8dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/tool_ai"
+                            android:layout_width="0dp"
+                            android:layout_height="68dp"
+                            android:layout_weight="1"
+                            android:backgroundTint="#221244"
+                            android:padding="4dp"
+                            android:text="✦ AI Assistant"
+                            android:textColor="#FFFFFF"
+                            android:textSize="10sp" />
+
+                        <Button
+                            android:id="@+id/tool_translate"
+                            android:layout_width="0dp"
+                            android:layout_height="68dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:backgroundTint="#221244"
+                            android:padding="4dp"
+                            android:text="A⇄ Translator"
+                            android:textColor="#FFFFFF"
+                            android:textSize="10sp" />
+
+                        <Button
+                            android:id="@+id/tool_fancy"
+                            android:layout_width="0dp"
+                            android:layout_height="68dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:backgroundTint="#221244"
+                            android:padding="4dp"
+                            android:text="T Fancy Text"
+                            android:textColor="#FFFFFF"
+                            android:textSize="10sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/tool_sticker"
+                            android:layout_width="0dp"
+                            android:layout_height="68dp"
+                            android:layout_weight="1"
+                            android:backgroundTint="#221244"
+                            android:padding="4dp"
+                            android:text="☺ Sticker Maker"
+                            android:textColor="#FFFFFF"
+                            android:textSize="10sp" />
+
+                        <Button
+                            android:id="@+id/tool_clipboard"
+                            android:layout_width="0dp"
+                            android:layout_height="68dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:backgroundTint="#221244"
+                            android:padding="4dp"
+                            android:text="📋 Clipboard"
+                            android:textColor="#FFFFFF"
+                            android:textSize="10sp" />
+
+                        <Button
+                            android:id="@+id/tool_calc"
+                            android:layout_width="0dp"
+                            android:layout_height="68dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:backgroundTint="#221244"
+                            android:padding="4dp"
+                            android:text="🧮 Calculator"
+                            android:textColor="#FFFFFF"
+                            android:textSize="10sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="SUPPORT"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/bg_neon_hud_panel"
+                    android:orientation="vertical"
+                    android:padding="8dp">
+
+                    <Button
+                        android:id="@+id/btn_help"
+                        android:layout_width="match_parent"
+                        android:layout_height="42dp"
+                        android:backgroundTint="#190D33"
+                        android:gravity="start|center_vertical"
+                        android:text="? Help &amp; Tutorial — Guides &amp; FAQs"
+                        android:textColor="#FFFFFF"
+                        android:textSize="11sp" />
+
+                    <Button
+                        android:id="@+id/btn_feedback"
+                        android:layout_width="match_parent"
+                        android:layout_height="42dp"
+                        android:backgroundTint="#190D33"
+                        android:gravity="start|center_vertical"
+                        android:text="💬 Feedback — Send us your feedback"
+                        android:textColor="#FFFFFF"
+                        android:textSize="11sp" />
+
+                    <Button
+                        android:id="@+id/btn_privacy"
+                        android:layout_width="match_parent"
+                        android:layout_height="42dp"
+                        android:backgroundTint="#190D33"
+                        android:gravity="start|center_vertical"
+                        android:text="🛡 Privacy Policy — Your data stays private"
+                        android:textColor="#FFFFFF"
+                        android:textSize="11sp" />
+
+                    <Button
+                        android:id="@+id/btn_terms"
+                        android:layout_width="match_parent"
+                        android:layout_height="42dp"
+                        android:backgroundTint="#190D33"
+                        android:gravity="start|center_vertical"
+                        android:text="📄 Terms — Terms of use"
+                        android:textColor="#FFFFFF"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <!-- Go Premium Card -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_neon_hud_panel"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="12dp">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="👑 Go Premium - Unlock Everything"
+                            android:textColor="#FFFFFF"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Get all themes, AI tools &amp; exclusive features"
+                            android:textColor="#E9D5FF"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <Button
+                        android:id="@+id/btn_upgrade"
+                        android:layout_width="wrap_content"
+                        android:layout_height="36dp"
+                        android:backgroundTint="#F59E0B"
+                        android:text="UPGRADE &gt;"
+                        android:textColor="#120B24"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- ABOUT TAB SECTION -->
+            <LinearLayout
+                android:id="@+id/section_about"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_neon_hud_panel"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="SHADOW KEYBOARD"
+                        android:textColor="#38BDF8"
+                        android:textSize="20sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_neon_pill"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="3dp"
+                        android:text="• Version 2.1"
+                        android:textColor="#FFFFFF"
+                        android:textSize="11sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="Sinhala + English Multi-Functional Keyboard"
+                        android:textColor="#00FFFF"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="ABOUT"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/bg_neon_hud_panel"
+                    android:gravity="center"
+                    android:padding="12dp"
+                    android:text="Shadow Keyboard is a stylish keyboard designed for Sinhala and English users. Type faster, express better, and customize your experience with neon themes and smart tools."
+                    android:textColor="#E2E8F0"
                     android:textSize="12sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="FEATURES"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:background="@drawable/bg_neon_pill"
-                    android:paddingHorizontal="10dp"
-                    android:paddingVertical="4dp"
-                    android:text="🔒 Logged In • Premium Account"
-                    android:textColor="#00FFFF"
-                    android:textSize="11sp" />
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/tv_section_heading"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="6dp"
-                android:text="SETTINGS"
-                android:textColor="#FFFFFF"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-
-            <!-- Row A: Keyboard Layout + Emoji Styles -->
-            <LinearLayout
-                android:id="@+id/group_layout_emoji"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:baselineAligned="false"
-                android:orientation="horizontal">
-
-                <!-- Keyboard Layout -->
-                <LinearLayout
-                    android:id="@+id/card_kb_layout"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="5dp"
-                    android:layout_weight="1"
                     android:background="@drawable/bg_neon_hud_panel"
                     android:orientation="vertical"
-                    android:padding="10dp">
+                    android:padding="12dp">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="KEYBOARD LAYOUT"
-                        android:textColor="#00FFFF"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
+                        android:text="⌨ Sinhala &amp; English Typing\nType in both languages with ease"
+                        android:textColor="#FFFFFF"
+                        android:textSize="12sp" />
 
                     <TextView
-                        android:id="@+id/tv_current_layout"
-                        android:layout_width="match_parent"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="Sinhala (Singlish Phonetic) + English QWERTY"
-                        android:textColor="#E2E8F0"
-                        android:textSize="11sp" />
-
-                    <Button
-                        android:id="@+id/btn_layout_change"
-                        android:layout_width="match_parent"
-                        android:layout_height="36dp"
                         android:layout_marginTop="8dp"
-                        android:backgroundTint="#2B1654"
-                        android:padding="0dp"
-                        android:text="⇄ Layout Change"
+                        android:text="🎨 Neon Themes\nBeautiful dark &amp; neon styles to match you"
                         android:textColor="#FFFFFF"
-                        android:textSize="11sp" />
+                        android:textSize="12sp" />
 
-                    <com.google.android.material.switchmaterial.SwitchMaterial
-                        android:id="@+id/sw_dual_label"
-                        android:layout_width="match_parent"
+                    <TextView
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:checked="true"
-                        android:text="Dual-Label"
+                        android:layout_marginTop="8dp"
+                        android:text="✦ AI &amp; Quick Tools\nSinglish, swipe, voice, calculator &amp; note pad"
                         android:textColor="#FFFFFF"
-                        android:textSize="11sp" />
+                        android:textSize="12sp" />
 
-                    <com.google.android.material.switchmaterial.SwitchMaterial
-                        android:id="@+id/sw_key_preview"
-                        android:layout_width="match_parent"
+                    <TextView
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:checked="true"
-                        android:text="Key Preview"
+                        android:layout_marginTop="8dp"
+                        android:text="🛡 Privacy First\nYour data stays on your device"
                         android:textColor="#FFFFFF"
-                        android:textSize="11sp" />
+                        android:textSize="12sp" />
                 </LinearLayout>
 
-                <!-- Emoji Styles -->
-                <LinearLayout
-                    android:id="@+id/card_emoji_styles"
-                    android:layout_width="0dp"
+                <TextView
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="5dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_neon_hud_panel"
-                    android:orientation="vertical"
-                    android:padding="10dp">
+                    android:layout_marginTop="10dp"
+                    android:gravity="center"
+                    android:text="Made with ♥ in Sri Lanka 🇱🇰"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="EMOJI STYLES"
-                        android:textColor="#00FFFF"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
-
-                    <RadioGroup
-                        android:id="@+id/rg_emoji_style"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp">
-
-                        <RadioButton
-                            android:id="@+id/rb_emoji_neon"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:checked="true"
-                            android:text="Shadow Neon"
-                            android:textColor="#FFFFFF"
-                            android:textSize="11sp" />
-
-                        <RadioButton
-                            android:id="@+id/rb_emoji_std"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="Standard Emoji"
-                            android:textColor="#FFFFFF"
-                            android:textSize="11sp" />
-
-                        <RadioButton
-                            android:id="@+id/rb_emoji_3d"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="3D Glossy Emoji"
-                            android:textColor="#FFFFFF"
-                            android:textSize="11sp" />
-                    </RadioGroup>
-
-                    <Spinner
-                        android:id="@+id/sp_emoji_pack"
-                        android:layout_width="match_parent"
-                        android:layout_height="36dp"
-                        android:layout_marginTop="4dp"
-                        android:background="#1E103D" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <!-- Row B: Fonts & Typography + Keyboard Border & Effects -->
-            <LinearLayout
-                android:id="@+id/group_fonts_border"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:baselineAligned="false"
-                android:orientation="horizontal">
-
-                <!-- Fonts & Typography -->
                 <LinearLayout
-                    android:id="@+id/card_fonts"
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="5dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_neon_hud_panel"
-                    android:orientation="vertical"
-                    android:padding="10dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="FONTS &amp; TYPOGRAPHY"
-                        android:textColor="#00FFFF"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
-
-                    <RadioGroup
-                        android:id="@+id/rg_font_style"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp">
-
-                        <RadioButton
-                            android:id="@+id/rb_font_neon"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:checked="true"
-                            android:text="Aa Futuristic Neon"
-                            android:textColor="#00FFFF"
-                            android:textSize="11sp" />
-
-                        <RadioButton
-                            android:id="@+id/rb_font_sinhala"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="Aa Sinhala Unicode"
-                            android:textColor="#FFFFFF"
-                            android:textSize="11sp" />
-
-                        <RadioButton
-                            android:id="@+id/rb_font_retro"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="Aa Retro Cyber"
-                            android:textColor="#FFFFFF"
-                            android:textSize="11sp" />
-
-                        <RadioButton
-                            android:id="@+id/rb_font_mono"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="Ao Roboto Mono"
-                            android:textColor="#FFFFFF"
-                            android:textSize="11sp" />
-                    </RadioGroup>
-                </LinearLayout>
-
-                <!-- Keyboard Border & Effects -->
-                <LinearLayout
-                    android:id="@+id/card_border_effects"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="5dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_neon_hud_panel"
-                    android:orientation="vertical"
-                    android:padding="10dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="BORDER &amp; EFFECTS"
-                        android:textColor="#00FFFF"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tv_border_thick_lbl"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="Border Thickness: 2dp"
-                        android:textColor="#E2E8F0"
-                        android:textSize="11sp" />
-
-                    <SeekBar
-                        android:id="@+id/sb_border_thickness"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:max="6"
-                        android:progress="2" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:orientation="horizontal">
-
-                        <Button
-                            android:id="@+id/btn_glow_purple"
-                            android:layout_width="0dp"
-                            android:layout_height="28dp"
-                            android:layout_weight="1"
-                            android:backgroundTint="#A020F0"
-                            android:padding="0dp"
-                            android:text="PUR"
-                            android:textColor="#FFFFFF"
-                            android:textSize="9sp" />
-
-                        <Button
-                            android:id="@+id/btn_glow_cyan"
-                            android:layout_width="0dp"
-                            android:layout_height="28dp"
-                            android:layout_marginStart="3dp"
-                            android:layout_weight="1"
-                            android:backgroundTint="#008B99"
-                            android:padding="0dp"
-                            android:text="CYN"
-                            android:textColor="#FFFFFF"
-                            android:textSize="9sp" />
-
-                        <Button
-                            android:id="@+id/btn_glow_pink"
-                            android:layout_width="0dp"
-                            android:layout_height="28dp"
-                            android:layout_marginStart="3dp"
-                            android:layout_weight="1"
-                            android:backgroundTint="#FF007F"
-                            android:padding="0dp"
-                            android:text="PNK"
-                            android:textColor="#FFFFFF"
-                            android:textSize="9sp" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:orientation="horizontal">
-
-                        <Button
-                            android:id="@+id/btn_corner_sharp"
-                            android:layout_width="0dp"
-                            android:layout_height="28dp"
-                            android:layout_weight="1"
-                            android:backgroundTint="#241347"
-                            android:padding="0dp"
-                            android:text="Sharp"
-                            android:textColor="#FFFFFF"
-                            android:textSize="9sp" />
-
-                        <Button
-                            android:id="@+id/btn_corner_cyber"
-                            android:layout_width="0dp"
-                            android:layout_height="28dp"
-                            android:layout_marginStart="3dp"
-                            android:layout_weight="1"
-                            android:backgroundTint="#241347"
-                            android:padding="0dp"
-                            android:text="Cyber"
-                            android:textColor="#FFFFFF"
-                            android:textSize="9sp" />
-
-                        <Button
-                            android:id="@+id/btn_corner_round"
-                            android:layout_width="0dp"
-                            android:layout_height="28dp"
-                            android:layout_marginStart="3dp"
-                            android:layout_weight="1"
-                            android:backgroundTint="#241347"
-                            android:padding="0dp"
-                            android:text="Round"
-                            android:textColor="#FFFFFF"
-                            android:textSize="9sp" />
-                    </LinearLayout>
-
-                    <com.google.android.material.switchmaterial.SwitchMaterial
-                        android:id="@+id/sw_key_shadow"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:checked="true"
-                        android:text="Key Glow"
-                        android:textColor="#FFFFFF"
-                        android:textSize="11sp" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <!-- Row C: Keyboard Themes + Advanced Functions -->
-            <LinearLayout
-                android:id="@+id/group_themes_advanced"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:baselineAligned="false"
-                android:orientation="horizontal">
-
-                <!-- Keyboard Themes -->
-                <LinearLayout
-                    android:id="@+id/card_kb_themes"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="5dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_neon_hud_panel"
-                    android:orientation="vertical"
-                    android:padding="10dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="KEYBOARD THEMES"
-                        android:textColor="#00FFFF"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
-
-                    <RadioGroup
-                        android:id="@+id/rg_kb_theme"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp">
-
-                        <RadioButton
-                            android:id="@+id/rb_theme_shadow_dark"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:checked="true"
-                            android:text="Shadow Dark"
-                            android:textColor="#FFFFFF"
-                            android:textSize="11sp" />
-
-                        <RadioButton
-                            android:id="@+id/rb_theme_cyberpunk"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="Neon Cyberpunk"
-                            android:textColor="#FF79C6"
-                            android:textSize="11sp" />
-
-                        <RadioButton
-                            android:id="@+id/rb_theme_purple"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="Midnight Purple"
-                            android:textColor="#C4B5FD"
-                            android:textSize="11sp" />
-
-                        <RadioButton
-                            android:id="@+id/rb_theme_matrix"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="Matrix Green"
-                            android:textColor="#50FA7B"
-                            android:textSize="11sp" />
-
-                        <RadioButton
-                            android:id="@+id/rb_theme_custom_photo"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="Custom Photo"
-                            android:textColor="#00FFFF"
-                            android:textSize="11sp" />
-                    </RadioGroup>
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal">
 
                     <Button
-                        android:id="@+id/btn_pick_photo"
-                        android:layout_width="match_parent"
-                        android:layout_height="34dp"
-                        android:layout_marginTop="4dp"
-                        android:backgroundTint="#2B1654"
-                        android:padding="0dp"
-                        android:text="Pick Photo"
+                        android:id="@+id/btn_share_app"
+                        android:layout_width="0dp"
+                        android:layout_height="44dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="#1E103D"
+                        android:text="↥ Share App"
                         android:textColor="#00FFFF"
-                        android:textSize="10sp" />
-                </LinearLayout>
+                        android:textSize="12sp" />
 
-                <!-- Advanced Functions -->
-                <LinearLayout
-                    android:id="@+id/card_advanced"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="5dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_neon_hud_panel"
-                    android:orientation="vertical"
-                    android:padding="10dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="ADVANCED FUNCTIONS"
-                        android:textColor="#00FFFF"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
-
-                    <com.google.android.material.switchmaterial.SwitchMaterial
-                        android:id="@+id/sw_haptic"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:checked="true"
-                        android:text="Haptic Vibration"
-                        android:textColor="#FFFFFF"
-                        android:textSize="11sp" />
-
-                    <com.google.android.material.switchmaterial.SwitchMaterial
-                        android:id="@+id/sw_clipboard"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:checked="true"
-                        android:text="Clipboard History"
-                        android:textColor="#FFFFFF"
-                        android:textSize="11sp" />
-
-                    <com.google.android.material.switchmaterial.SwitchMaterial
-                        android:id="@+id/sw_swipe"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:checked="true"
-                        android:text="Swipe Typing"
-                        android:textColor="#FFFFFF"
-                        android:textSize="11sp" />
-
-                    <com.google.android.material.switchmaterial.SwitchMaterial
-                        android:id="@+id/sw_phonetic_auto"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:checked="true"
-                        android:text="Phonetic Auto"
-                        android:textColor="#FFFFFF"
-                        android:textSize="11sp" />
+                    <Button
+                        android:id="@+id/btn_rate_app"
+                        android:layout_width="0dp"
+                        android:layout_height="44dp"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="#1E103D"
+                        android:text="★ Rate App"
+                        android:textColor="#FBBF24"
+                        android:textSize="12sp" />
                 </LinearLayout>
             </LinearLayout>
 
-            <Button
-                android:id="@+id/btn_apply_all"
-                android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:layout_marginTop="10dp"
-                android:backgroundTint="#A020F0"
-                android:text="Save &amp; Apply All Settings"
-                android:textColor="#FFFFFF"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tv_tab_info"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:background="@drawable/bg_neon_hud_panel"
-                android:padding="10dp"
-                android:textColor="#E0E7FF"
-                android:textSize="12sp" />
         </LinearLayout>
     </ScrollView>
 
-    <!-- Bottom Navigation -->
+    <!-- Bottom Navigation: Menu, Themes, Settings, About, More -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="52dp"
+        android:layout_height="54dp"
         android:layout_marginTop="6dp"
         android:background="@drawable/bg_neon_hud_panel"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:padding="3dp">
 
         <Button
-            android:id="@+id/tab_menu"
+            android:id="@+id/nav_menu"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:backgroundTint="#241347"
+            android:backgroundTint="#221244"
             android:padding="0dp"
             android:text="Menu"
             android:textColor="#FFFFFF"
             android:textSize="10sp" />
 
         <Button
-            android:id="@+id/tab_themes"
+            android:id="@+id/nav_themes"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:backgroundTint="#241347"
+            android:backgroundTint="#221244"
             android:padding="0dp"
             android:text="Themes"
             android:textColor="#FFFFFF"
             android:textSize="10sp" />
 
         <Button
-            android:id="@+id/tab_settings"
+            android:id="@+id/nav_settings"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:backgroundTint="#A020F0"
+            android:backgroundTint="#9333EA"
             android:padding="0dp"
             android:text="Settings"
             android:textColor="#00FFFF"
             android:textSize="10sp" />
 
         <Button
-            android:id="@+id/tab_about"
+            android:id="@+id/nav_about"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:backgroundTint="#241347"
+            android:backgroundTint="#221244"
             android:padding="0dp"
             android:text="About"
             android:textColor="#FFFFFF"
             android:textSize="10sp" />
 
         <Button
-            android:id="@+id/tab_more"
+            android:id="@+id/nav_more"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:backgroundTint="#241347"
+            android:backgroundTint="#221244"
             android:padding="0dp"
             android:text="More"
             android:textColor="#FFFFFF"
