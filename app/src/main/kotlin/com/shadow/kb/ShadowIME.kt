@@ -1189,132 +1189,126 @@ class ShadowIME : InputMethodService() {
         } catch (_: Exception) {
             hex
         }
+    
+    private fun wireShadowToolbar(view: android.view.View, kbPrefs: android.content.SharedPreferences) {
+        applyDynamicKeyboardHeight(view)
+        val btnTopSi = view.findViewById<Button>(R.id.btn_top_select_si)
+        val btnTopEn = view.findViewById<Button>(R.id.btn_top_select_en)
+        val btnTbMenu = view.findViewById<Button>(R.id.btn_tb_menu)
+        val btnTbEmoji = view.findViewById<Button>(R.id.btn_tb_emoji)
+        val btnTbGif = view.findViewById<Button>(R.id.btn_tb_gif)
+        val btnTbCopy = view.findViewById<Button>(R.id.btn_tb_copy)
+        val btnTbLang = view.findViewById<Button>(R.id.btn_tb_lang)
+        val btnTbAi = view.findViewById<Button>(R.id.btn_tb_ai)
+        val btnTbSettings = view.findViewById<Button>(R.id.btn_tb_settings)
+        val emojiStrip = view.findViewById<android.view.View>(R.id.quick_emoji_strip)
+        val calcPanel = view.findViewById<android.view.View>(R.id.panel_calculator)
+        val notePanel = view.findViewById<android.view.View>(R.id.panel_notepad)
+
+        fun syncTopLanguageButtons() {
+            if (isSinhalaMode) {
+                btnTopSi?.setBackgroundColor(0xFF8B151B.toInt())
+                btnTopSi?.setTextColor(0xFFFFFFFF.toInt())
+                btnTopEn?.setBackgroundColor(0xFF1A0A0D.toInt())
+                btnTopEn?.setTextColor(0xFFFF7A7A.toInt())
+            } else {
+                btnTopEn?.setBackgroundColor(0xFF8B151B.toInt())
+                btnTopEn?.setTextColor(0xFFFFFFFF.toInt())
+                btnTopSi?.setBackgroundColor(0xFF1A0A0D.toInt())
+                btnTopSi?.setTextColor(0xFFFF7A7A.toInt())
+            }
+        }
+
+        btnTopSi?.setOnClickListener {
+            if (!isSinhalaMode) {
+                btnSiToggle.performClick()
+            }
+            kbPrefs.edit().putString("pref_language_selection", "Sinhala").putString("pref_kb_lang", "Sinhala").apply()
+            syncTopLanguageButtons()
+        }
+
+        btnTopEn?.setOnClickListener {
+            if (isSinhalaMode) {
+                btnEnMode.performClick()
+            }
+            kbPrefs.edit().putString("pref_language_selection", "English").putString("pref_kb_lang", "English").apply()
+            syncTopLanguageButtons()
+        }
+
+        btnTbMenu?.setOnClickListener {
+            val showCalc = calcPanel?.visibility != android.view.View.VISIBLE
+            calcPanel?.visibility = if (showCalc) android.view.View.VISIBLE else android.view.View.GONE
+            notePanel?.visibility = android.view.View.GONE
+        }
+
+        btnTbEmoji?.setOnClickListener {
+            val strip = emojiStrip ?: return@setOnClickListener
+            strip.visibility = if (strip.visibility == android.view.View.VISIBLE) {
+                android.view.View.GONE
+            } else {
+                android.view.View.VISIBLE
+            }
+        }
+
+        fun insertTextNow(txtVal: String) {
+            currentInputConnection?.commitText(txtVal, 1)
+        }
+
+        view.findViewById<Button>(R.id.btn_emoji_heart)?.setOnClickListener { insertTextNow("❤️") }
+        view.findViewById<Button>(R.id.btn_emoji_haha)?.setOnClickListener { insertTextNow("😂") }
+        view.findViewById<Button>(R.id.btn_emoji_love)?.setOnClickListener { insertTextNow("😍") }
+        view.findViewById<Button>(R.id.btn_emoji_fire)?.setOnClickListener { insertTextNow("🔥") }
+
+        btnTbGif?.setOnClickListener { insertTextNow("✨🔥") }
+
+        btnTbCopy?.setOnClickListener {
+            val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+            val clipTxt = cm?.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()
+            if (!clipTxt.isNullOrEmpty()) {
+                insertTextNow(clipTxt)
+            } else {
+                val savedNote = kbPrefs.getString("saved_quick_note", "") ?: ""
+                if (savedNote.isNotEmpty()) insertTextNow(savedNote)
+            }
+        }
+
+        btnTbLang?.setOnClickListener {
+            val current = kbPrefs.getString("pref_language_selection", "English + සිංහල (Both)") ?: "English + සිංහල (Both)"
+            val next = when (current) {
+                "English" -> "සිංහල"
+                "සිංහල" -> "English + සිංහල (Both)"
+                else -> "English"
+            }
+            kbPrefs.edit().putString("pref_language_selection", next).putString("pref_kb_lang", next).apply()
+            when (next) {
+                "සිංහල" -> if (!isSinhalaMode) btnSiToggle.performClick()
+                "English" -> if (isSinhalaMode) btnEnMode.performClick()
+                else -> btnSiToggle.performClick()
+            }
+            btnTbLang.text = "🌐 $next ▾"
+            syncTopLanguageButtons()
+        }
+
+        btnTbAi?.setOnClickListener {
+            val ic = currentInputConnection ?: return@setOnClickListener
+            val before = ic.getTextBeforeCursor(120, 0)?.toString().orEmpty()
+            if (before.isNotBlank()) {
+                val fixed = fixBasicGrammar(before)
+                ic.deleteSurroundingText(before.length, 0)
+                ic.commitText(fixed, 1)
+            } else {
+                ic.commitText("ආයුබෝවන්! මම කොහොමද උදව් කරන්නේ? ✨", 1)
+            }
+        }
+
+        btnTbSettings?.setOnClickListener {
+            val intent = android.content.Intent(this, MainActivity::class.java).apply {
+                addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+        }
+
+        syncTopLanguageButtons()
     }
 
-    private fun buildConfiguredKeyDrawable(): android.graphics.drawable.GradientDrawable {
-        val density = resources.displayMetrics.density
-        val radiusPx = activeKeyRoundnessDp * density
-        val strokePx = if (borderWidthPx > 0) borderWidthPx.coerceAtMost(8) else (1 * density).toInt()
-        val adjustedBg = applyBrightnessToHex(keyBgHex, activeRgbBrightnessPct)
-        val adjustedBorder = applyBrightnessToHex(borderColorHex, activeRgbBrightnessPct)
-
-        return android.graphics.drawable.GradientDrawable().apply {
-            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-            setColor(android.graphics.Color.parseColor(adjustedBg))
-            cornerRadius = radiusPx
-            setStroke(strokePx, android.graphics.Color.parseColor(adjustedBorder))
-        
-    
-
-
-    // --- Shadow Keyboard Super Advanced Features & Helpers ---
-    private fun loadAdvancedKeyboardFeatures(): Map<String, Any> {
-        val prefs = getSharedPreferences("shadow_kb_prefs", android.content.Context.MODE_PRIVATE)
-        val incognito = prefs.getBoolean("pref_incognito_mode", false)
-        return mapOf(
-            "emoji_prediction" to prefs.getBoolean("pref_emoji_prediction", true),
-            "emoji_mix" to prefs.getBoolean("pref_emoji_mix", true),
-            "voice_typing" to prefs.getBoolean("pref_voice_typing", true),
-            "fancy_fonts_style" to (prefs.getString("pref_fancy_fonts_style", "Normal") ?: "Normal"),
-            "text_translator_target" to (prefs.getString("pref_text_translator_target", "si") ?: "si"),
-            "funny_kb_theme" to prefs.getBoolean("pref_funny_kb_theme", false),
-            "diy_photo_enabled" to prefs.getBoolean("pref_diy_photo_enabled", false),
-            "music_kb_enabled" to prefs.getBoolean("pref_music_kb_enabled", false),
-            "ai_auto_reply" to (!incognito && prefs.getBoolean("pref_ai_auto_reply", false)),
-            "ai_grammar_fix" to (!incognito && prefs.getBoolean("pref_ai_grammar_fix", true)),
-            "clipboard_history_enabled" to (!incognito && prefs.getBoolean("pref_clipboard_history", true)),
-            "custom_key_layout" to (prefs.getString("pref_custom_key_layout", "Default") ?: "Default"),
-            "swipe_typing" to prefs.getBoolean("pref_swipe_typing", true),
-            "number_row" to prefs.getBoolean("pref_number_row", false),
-            "one_hand_mode" to (prefs.getString("pref_one_hand_mode", "Off") ?: "Off"),
-            "floating_keyboard" to prefs.getBoolean("pref_floating_keyboard", false),
-            "incognito_mode" to incognito,
-            "gif_sticker_panel" to prefs.getBoolean("pref_gif_sticker_panel", true)
-        )
-    
-
-    private fun suggestEmojiForWord(word: String): String {
-        val w = word.trim().lowercase()
-        return when {
-            w.contains("happy") || w.contains("smile") || w.contains("haha") || w.contains("lol") -> "😂"
-            w.contains("love") || w.contains("heart") || w.contains("adare") -> "❤️"
-            w.contains("sad") || w.contains("cry") -> "😢"
-            w.contains("fire") || w.contains("lit") || w.contains("supiri") -> "🔥"
-            w.contains("ok") || w.contains("good") || w.contains("hari") -> "👍"
-            w.contains("thanks") || w.contains("thank") || w.contains("pin") -> "🙏"
-            w.contains("cat") || w.contains("pusek") -> "🐱"
-            w.contains("music") || w.contains("song") -> "🎵"
-            else -> "✨"
-        
-    
-
-    private fun mixTwoEmojis(first: String, second: String): String {
-        val a = first.trim()
-        val b = second.trim()
-        if (a.isEmpty()) return b
-        if (b.isEmpty()) return a
-        return "$a$b"
-    
-
-    private fun applyFancyFontStyle(text: String, style: String): String {
-        return when (style) {
-            "Brackets" -> "『$text』"
-            "Stars" -> "✦ $text ✦"
-            "Sparkles" -> "✨ $text ✨"
-            else -> text
-        
-    
-
-    private fun fixBasicGrammar(text: String): String {
-        val trimmed = text.trim().replace(Regex("\\s+"), " ")
-        if (trimmed.isEmpty()) return ""
-        val capitalized = trimmed.replaceFirstChar { it.uppercase() 
-        return if (capitalized.last() in listOf('.', '!', '?')) capitalized else "$capitalized."
-    
-
-    private fun buildQuickAutoReply(incoming: String): String {
-        val lower = incoming.lowercase()
-        return when {
-            lower.contains("?") || lower.contains("koheda") || lower.contains("mokada") ->
-                "මම දැන් බලන්නම්, විස්තර එවන්නම්."
-            lower.contains("hi") || lower.contains("hello") || lower.contains("ayubowan") ->
-                "ආයුබෝවන්! කොහොමද?"
-            else -> "හරි, තේරුණා 👍"
-        
-    
-
-    private fun triggerQuickFeatureAction(actionName: String) {
-        val ic = currentInputConnection ?: return
-        when (actionName) {
-            "EMOJI_MIX" -> ic.commitText(mixTwoEmojis("😂", "🔥"), 1)
-            "AI_REPLY" -> ic.commitText(buildQuickAutoReply("hi"), 1)
-            "FANCY_TAG" -> ic.commitText(applyFancyFontStyle("Shadow", "Sparkles"), 1)
-            "INC_TOGGLE" -> {
-                val prefs = getSharedPreferences("shadow_kb_prefs", android.content.Context.MODE_PRIVATE)
-                val nextVal = !prefs.getBoolean("pref_incognito_mode", false)
-                prefs.edit().putBoolean("pref_incognito_mode", nextVal).apply()
-            
-        
-    
-
-
-    private fun applyDynamicKeyboardHeight(rootView: android.view.View) {
-        val prefs = getSharedPreferences("shadow_kb_prefs", android.content.Context.MODE_PRIVATE)
-        val rawHeightPct = prefs.getInt("pref_keyboard_height_pct", 115).coerceIn(85, 150)
-        val heightScale = (rawHeightPct / 100f).coerceIn(0.85f, 1.50f)
-        val density = resources.displayMetrics.density
-
-        fun scaleRow(viewId: Int, baseDp: Int) {
-            val row = rootView.findViewById<android.view.View>(viewId) ?: return
-            val lp = row.layoutParams ?: return
-            lp.height = (baseDp * heightScale * density).toInt().coerceAtLeast((34 * density).toInt())
-            row.layoutParams = lp
-        
-
-        scaleRow(R.id.row_numbers, 42)
-        scaleRow(R.id.row_1, 54)
-        scaleRow(R.id.row_2, 54)
-        scaleRow(R.id.row_3, 54)
-        scaleRow(R.id.row_bottom, 54)
-        rootView.requestLayout()
-    
+}
