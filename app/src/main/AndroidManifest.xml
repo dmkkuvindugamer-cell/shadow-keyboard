@@ -28,5 +28,6 @@
                 android:name="android.view.im"
                 android:resource="@xml/method" />
         </service>
+            <activity android:name=".RgbStudioActivity" android:exported="false" />
     </application>
 </manifest>
