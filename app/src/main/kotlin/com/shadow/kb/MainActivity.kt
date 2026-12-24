@@ -511,14 +511,8 @@ class MainActivity : AppCompatActivity() {
             else -> "හරි, තේරුණා 👍"
         }
     }
-    private fun triggerQuickFeatureAction(actionName: String) {
-        if (actionName == "INC_TOGGLE") {
-            val prefs = getSharedPreferences("shadow_kb_prefs", android.content.Context.MODE_PRIVATE)
-            val nextVal = !prefs.getBoolean("pref_incognito_mode", false)
-            prefs.edit().putBoolean("pref_incognito_mode", nextVal).apply()
-        }
     }
-        }
+        
     
 
 
