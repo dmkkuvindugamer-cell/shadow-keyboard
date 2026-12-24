@@ -1099,4 +1099,95 @@ class ShadowIME : InputMethodService() {
         }
     }
 
+
+    // --- Shadow Keyboard Super Advanced Features & Helpers ---
+    private fun loadAdvancedKeyboardFeatures(): Map<String, Any> {
+        val prefs = getSharedPreferences("shadow_kb_prefs", android.content.Context.MODE_PRIVATE)
+        val incognito = prefs.getBoolean("pref_incognito_mode", false)
+        return mapOf(
+            "emoji_prediction" to prefs.getBoolean("pref_emoji_prediction", true),
+            "emoji_mix" to prefs.getBoolean("pref_emoji_mix", true),
+            "voice_typing" to prefs.getBoolean("pref_voice_typing", true),
+            "fancy_fonts_style" to (prefs.getString("pref_fancy_fonts_style", "Normal") ?: "Normal"),
+            "text_translator_target" to (prefs.getString("pref_text_translator_target", "si") ?: "si"),
+            "funny_kb_theme" to prefs.getBoolean("pref_funny_kb_theme", false),
+            "diy_photo_enabled" to prefs.getBoolean("pref_diy_photo_enabled", false),
+            "music_kb_enabled" to prefs.getBoolean("pref_music_kb_enabled", false),
+            "ai_auto_reply" to (!incognito && prefs.getBoolean("pref_ai_auto_reply", false)),
+            "ai_grammar_fix" to (!incognito && prefs.getBoolean("pref_ai_grammar_fix", true)),
+            "clipboard_history_enabled" to (!incognito && prefs.getBoolean("pref_clipboard_history", true)),
+            "custom_key_layout" to (prefs.getString("pref_custom_key_layout", "Default") ?: "Default"),
+            "swipe_typing" to prefs.getBoolean("pref_swipe_typing", true),
+            "number_row" to prefs.getBoolean("pref_number_row", false),
+            "one_hand_mode" to (prefs.getString("pref_one_hand_mode", "Off") ?: "Off"),
+            "floating_keyboard" to prefs.getBoolean("pref_floating_keyboard", false),
+            "incognito_mode" to incognito,
+            "gif_sticker_panel" to prefs.getBoolean("pref_gif_sticker_panel", true)
+        )
+    }
+
+    private fun suggestEmojiForWord(word: String): String {
+        val w = word.trim().lowercase()
+        return when {
+            w.contains("happy") || w.contains("smile") || w.contains("haha") || w.contains("lol") -> "😂"
+            w.contains("love") || w.contains("heart") || w.contains("adare") -> "❤️"
+            w.contains("sad") || w.contains("cry") -> "😢"
+            w.contains("fire") || w.contains("lit") || w.contains("supiri") -> "🔥"
+            w.contains("ok") || w.contains("good") || w.contains("hari") -> "👍"
+            w.contains("thanks") || w.contains("thank") || w.contains("pin") -> "🙏"
+            w.contains("cat") || w.contains("pusek") -> "🐱"
+            w.contains("music") || w.contains("song") -> "🎵"
+            else -> "✨"
+        }
+    }
+
+    private fun mixTwoEmojis(first: String, second: String): String {
+        val a = first.trim()
+        val b = second.trim()
+        if (a.isEmpty()) return b
+        if (b.isEmpty()) return a
+        return "$a$b"
+    }
+
+    private fun applyFancyFontStyle(text: String, style: String): String {
+        return when (style) {
+            "Brackets" -> "『$text』"
+            "Stars" -> "✦ $text ✦"
+            "Sparkles" -> "✨ $text ✨"
+            else -> text
+        }
+    }
+
+    private fun fixBasicGrammar(text: String): String {
+        val trimmed = text.trim().replace(Regex("\s+"), " ")
+        if (trimmed.isEmpty()) return ""
+        val capitalized = trimmed.replaceFirstChar { it.uppercase() }
+        return if (capitalized.last() in listOf('.', '!', '?')) capitalized else "$capitalized."
+    }
+
+    private fun buildQuickAutoReply(incoming: String): String {
+        val lower = incoming.lowercase()
+        return when {
+            lower.contains("?") || lower.contains("koheda") || lower.contains("mokada") ->
+                "මම දැන් බලන්නම්, විස්තර එවන්නම්."
+            lower.contains("hi") || lower.contains("hello") || lower.contains("ayubowan") ->
+                "ආයුබෝවන්! කොහොමද?"
+            else -> "හරි, තේරුණා 👍"
+        }
+    }
+
+    private fun triggerQuickFeatureAction(actionName: String) {
+        val ic = currentInputConnection ?: return
+        when (actionName) {
+            "EMOJI_MIX" -> ic.commitText(mixTwoEmojis("😂", "🔥"), 1)
+            "AI_REPLY" -> ic.commitText(buildQuickAutoReply("hi"), 1)
+            "FANCY_TAG" -> ic.commitText(applyFancyFontStyle("Shadow", "Sparkles"), 1)
+            "INC_TOGGLE" -> {
+                val prefs = getSharedPreferences("shadow_kb_prefs", android.content.Context.MODE_PRIVATE)
+                val nextVal = !prefs.getBoolean("pref_incognito_mode", false)
+                prefs.edit().putBoolean("pref_incognito_mode", nextVal).apply()
+            }
+        }
+    }
+
 }
