@@ -508,14 +508,7 @@ class ShadowIME : InputMethodService() {
 
         btnTbCopy?.setOnClickListener {
             playKeyFeedback()
-            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-            val clipTxt = cm?.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()
-            if (!clipTxt.isNullOrEmpty()) {
-                insertTextNow(clipTxt)
-            } else {
-                val savedNote = prefs.getString("saved_quick_note", "") ?: ""
-                if (savedNote.isNotEmpty()) insertTextNow(savedNote)
-            }
+            showClipboardHistoryPopup(prefs)
         }
 
         btnTbLang?.setOnClickListener {
@@ -763,6 +756,105 @@ class ShadowIME : InputMethodService() {
 
     private fun isIncognitoEnabled(): Boolean {
         return kbPrefs.getBoolean("pref_incognito_mode", false)
+    }
+
+    private fun getClipboardHistoryItems(): List<String> {
+        val raw = kbPrefs.getString("clipboard_history_list", "") ?: ""
+        return raw.split("||").map { it.trim() }.filter { it.isNotEmpty() }
+    }
+
+    private fun showClipboardHistoryPopup(prefs: SharedPreferences) {
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        val currentClip = cm?.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()?.trim()
+        if (!currentClip.isNullOrEmpty() && !isIncognitoEnabled()) {
+            saveClipboardHistoryItem(currentClip)
+        }
+
+        val items = getClipboardHistoryItems().toMutableList()
+        val savedNote = prefs.getString("saved_quick_note", "")?.trim().orEmpty()
+        if (savedNote.isNotEmpty() && !items.contains(savedNote)) {
+            items.add(savedNote)
+        }
+
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.parseColor("#14070A"))
+            setPadding(24, 20, 24, 20)
+        }
+
+        val header = TextView(this).apply {
+            text = if (isIncognitoEnabled()) "📋 Clipboard History (Incognito)" else "📋 Clipboard History"
+            setTextColor(Color.WHITE)
+            textSize = 15f
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(4, 0, 4, 12)
+        }
+        container.addView(header)
+
+        val dialogRef = arrayOfNulls<AlertDialog>(1)
+
+        if (items.isEmpty()) {
+            val emptyTv = TextView(this).apply {
+                text = "No copied items yet."
+                setTextColor(Color.parseColor("#CCCCCC"))
+                textSize = 13f
+                setPadding(4, 8, 4, 14)
+            }
+            container.addView(emptyTv)
+        } else {
+            items.take(8).forEach { entry ->
+                val itemBtn = Button(this).apply {
+                    text = if (entry.length > 60) entry.take(60) + "..." else entry
+                    textSize = 13f
+                    isAllCaps = false
+                    gravity = Gravity.START or Gravity.CENTER_VERTICAL
+                    setTextColor(Color.WHITE)
+                    background = makeKeyDrawable("#1F090E", "#FF2A3C")
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply {
+                        topMargin = 4
+                        bottomMargin = 4
+                    }
+                    setPadding(16, 12, 16, 12)
+                    setOnClickListener {
+                        playKeyFeedback()
+                        currentInputConnection?.commitText(entry, 1)
+                        dialogRef[0]?.dismiss()
+                    }
+                }
+                container.addView(itemBtn)
+            }
+        }
+
+        val clearBtn = Button(this).apply {
+            text = "🗑 Clear History"
+            textSize = 12f
+            isAllCaps = false
+            setTextColor(Color.parseColor("#FF7A7A"))
+            setBackgroundColor(Color.parseColor("#280B10"))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = 10
+            }
+            setOnClickListener {
+                playKeyFeedback()
+                prefs.edit().putString("clipboard_history_list", "").apply()
+                dialogRef[0]?.dismiss()
+            }
+        }
+        container.addView(clearBtn)
+
+        val dialog = AlertDialog.Builder(this)
+            .setView(container)
+            .create()
+        dialogRef[0] = dialog
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.parseColor("#14070A")))
+        dialog.window?.setGravity(Gravity.CENTER)
+        dialog.show()
     }
 
     private fun saveClipboardHistoryItem(item: String) {
