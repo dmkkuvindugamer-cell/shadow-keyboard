@@ -675,88 +675,32 @@ class ShadowIME : InputMethodService() {
 
         updateModeButtonsVisual()
         rebuildKeys()
-        }
 
         
 
-        }
-
-        }
-
-
-        }
 
 
 
 
-        }
-
-            }
-        }
-
-        }
-
-        }
-
-        }
-
-            }
-        }
-
-            val showCalc = calcPanel?.visibility != android.view.View.VISIBLE
-        }
-
-            val strip = emojiStrip ?: return@setOnClickListener
-                android.view.View.VISIBLE
-            }
-        }
-
-            currentInputConnection?.commitText(txtVal, 1)
-        }
 
 
 
-            val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
-            val clipTxt = cm?.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()
-            if (!clipTxt.isNullOrEmpty()) {
-                insertTextNow(clipTxt)
+
+
+
+
+
+
+
+
+
+
+
             } else {
-                val savedNote = kbPrefs.getString("saved_quick_note", "") ?: ""
-                if (savedNote.isNotEmpty()) insertTextNow(savedNote)
-            }
-        }
 
-            val current = kbPrefs.getString("pref_language_selection", "English + සිංහල (Both)") ?: "English + සිංහල (Both)"
-            val next = when (current) {
-                "English" -> "සිංහල"
-                "සිංහල" -> "English + සිංහල (Both)"
-                else -> "English"
-            }
-            kbPrefs.edit().putString("pref_language_selection", next).putString("pref_kb_lang", next).apply()
-            when (next) {
-                "සිංහල" -> if (!isSinhalaMode) btnSiToggle.performClick()
-                "English" -> if (isSinhalaMode) btnEnMode.performClick()
-                else -> btnSiToggle.performClick()
-            }
-            btnTbLang.text = "🌐 $next ▾"
-        }
 
-            val ic = currentInputConnection ?: return@setOnClickListener
-            val before = ic.getTextBeforeCursor(120, 0)?.toString().orEmpty()
-            if (before.isNotBlank()) {
-                val fixed = fixBasicGrammar(before)
-                ic.deleteSurroundingText(before.length, 0)
-                ic.commitText(fixed, 1)
             } else {
-                ic.commitText("ආයුබෝවන්! මම කොහොමද උදව් කරන්නේ? ✨", 1)
-            }
-        }
 
-            val intent = android.content.Intent(this, MainActivity::class.java).apply {
-                addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            startActivity(intent)
-        }
 
 
         return view
@@ -1168,94 +1112,134 @@ class ShadowIME : InputMethodService() {
             val r = (android.graphics.Color.red(baseColor) * factor).toInt().coerceIn(0, 255)
             val g = (android.graphics.Color.green(baseColor) * factor).toInt().coerceIn(0, 255)
             val b = (android.graphics.Color.blue(baseColor) * factor).toInt().coerceIn(0, 255)
+            try {
+            val r = (android.graphics.Color.red(baseColor) * factor).toInt().coerceIn(0, 255)
+            val g = (android.graphics.Color.green(baseColor) * factor).toInt().coerceIn(0, 255)
+            val b = (android.graphics.Color.blue(baseColor) * factor).toInt().coerceIn(0, 255)
             String.format("#%02X%02X%02X", r, g, b)
-         catch (_: Exception) {
+        } catch (_: Exception) {
             hex
         
-    
     private fun wireShadowToolbar(view: android.view.View, kbPrefs: android.content.SharedPreferences) {
+        applyDynamicKeyboardHeight(view)
+        val btnTopSi = view.findViewById<Button>(R.id.btn_top_select_si)
+        val btnTopEn = view.findViewById<Button>(R.id.btn_top_select_en)
+        val btnTbMenu = view.findViewById<Button>(R.id.btn_tb_menu)
+        val btnTbEmoji = view.findViewById<Button>(R.id.btn_tb_emoji)
+        val btnTbGif = view.findViewById<Button>(R.id.btn_tb_gif)
+        val btnTbCopy = view.findViewById<Button>(R.id.btn_tb_copy)
+        val btnTbLang = view.findViewById<Button>(R.id.btn_tb_lang)
+        val btnTbAi = view.findViewById<Button>(R.id.btn_tb_ai)
+        val btnTbSettings = view.findViewById<Button>(R.id.btn_tb_settings)
+        val emojiStrip = view.findViewById<android.view.View>(R.id.quick_emoji_strip)
+        val calcPanel = view.findViewById<android.view.View>(R.id.panel_calculator)
+        val notePanel = view.findViewById<android.view.View>(R.id.panel_notepad)
 
+        fun syncTopLanguageButtons() {
             if (isSinhalaMode) {
                 btnTopSi?.setBackgroundColor(0xFF8B151B.toInt())
                 btnTopSi?.setTextColor(0xFFFFFFFF.toInt())
                 btnTopEn?.setBackgroundColor(0xFF1A0A0D.toInt())
                 btnTopEn?.setTextColor(0xFFFF7A7A.toInt())
-             else {
+            } else {
                 btnTopEn?.setBackgroundColor(0xFF8B151B.toInt())
                 btnTopEn?.setTextColor(0xFFFFFFFF.toInt())
                 btnTopSi?.setBackgroundColor(0xFF1A0A0D.toInt())
                 btnTopSi?.setTextColor(0xFFFF7A7A.toInt())
-            
-        
+            }
+        }
 
+        btnTopSi?.setOnClickListener {
             if (!isSinhalaMode) {
                 btnSiToggle.performClick()
-            
+            }
             kbPrefs.edit().putString("pref_language_selection", "Sinhala").putString("pref_kb_lang", "Sinhala").apply()
-        
+            syncTopLanguageButtons()
+        }
 
+        btnTopEn?.setOnClickListener {
             if (isSinhalaMode) {
                 btnEnMode.performClick()
-            
+            }
             kbPrefs.edit().putString("pref_language_selection", "English").putString("pref_kb_lang", "English").apply()
-        
+            syncTopLanguageButtons()
+        }
 
+        btnTbMenu?.setOnClickListener {
             val showCalc = calcPanel?.visibility != android.view.View.VISIBLE
             calcPanel?.visibility = if (showCalc) android.view.View.VISIBLE else android.view.View.GONE
             notePanel?.visibility = android.view.View.GONE
-        
+        }
 
+        btnTbEmoji?.setOnClickListener {
             val strip = emojiStrip ?: return@setOnClickListener
             strip.visibility = if (strip.visibility == android.view.View.VISIBLE) {
                 android.view.View.GONE
-             else {
+            } else {
                 android.view.View.VISIBLE
-            
-        
+            }
+        }
 
+        fun insertTextNow(txtVal: String) {
             currentInputConnection?.commitText(txtVal, 1)
-        
+        }
 
+        view.findViewById<Button>(R.id.btn_emoji_heart)?.setOnClickListener { insertTextNow("❤️") }
+        view.findViewById<Button>(R.id.btn_emoji_haha)?.setOnClickListener { insertTextNow("😂") }
+        view.findViewById<Button>(R.id.btn_emoji_love)?.setOnClickListener { insertTextNow("😍") }
+        view.findViewById<Button>(R.id.btn_emoji_fire)?.setOnClickListener { insertTextNow("🔥") }
 
+        btnTbGif?.setOnClickListener { insertTextNow("✨🔥") }
 
+        btnTbCopy?.setOnClickListener {
             val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
             val clipTxt = cm?.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()
             if (!clipTxt.isNullOrEmpty()) {
                 insertTextNow(clipTxt)
-             else {
+            } else {
                 val savedNote = kbPrefs.getString("saved_quick_note", "") ?: ""
                 if (savedNote.isNotEmpty()) insertTextNow(savedNote)
-            
-        
+            }
+        }
 
+        btnTbLang?.setOnClickListener {
             val current = kbPrefs.getString("pref_language_selection", "English + සිංහල (Both)") ?: "English + සිංහල (Both)"
             val next = when (current) {
                 "English" -> "සිංහල"
                 "සිංහල" -> "English + සිංහල (Both)"
                 else -> "English"
-            
+            }
             kbPrefs.edit().putString("pref_language_selection", next).putString("pref_kb_lang", next).apply()
             when (next) {
                 "සිංහල" -> if (!isSinhalaMode) btnSiToggle.performClick()
                 "English" -> if (isSinhalaMode) btnEnMode.performClick()
                 else -> btnSiToggle.performClick()
-            
+            }
             btnTbLang.text = "🌐 $next ▾"
-        
+            syncTopLanguageButtons()
+        }
 
+        btnTbAi?.setOnClickListener {
             val ic = currentInputConnection ?: return@setOnClickListener
             val before = ic.getTextBeforeCursor(120, 0)?.toString().orEmpty()
             if (before.isNotBlank()) {
                 val fixed = fixBasicGrammar(before)
                 ic.deleteSurroundingText(before.length, 0)
                 ic.commitText(fixed, 1)
-             else {
+            } else {
                 ic.commitText("ආයුබෝවන්! මම කොහොමද උදව් කරන්නේ? ✨", 1)
-            
-        
+            }
+        }
 
+        btnTbSettings?.setOnClickListener {
             val intent = android.content.Intent(this, MainActivity::class.java).apply {
                 addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-            
+            }
             startActivity(intent)
+        }
+
+        syncTopLanguageButtons()
+    }
+
 }
+}}}}}}
