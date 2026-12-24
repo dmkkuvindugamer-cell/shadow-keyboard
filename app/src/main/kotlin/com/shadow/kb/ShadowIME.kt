@@ -500,6 +500,7 @@ class ShadowIME : InputMethodService() {
             prefs.edit().putString("pref_language_selection", "සිංහල").putString("pref_kb_lang", "සිංහල").apply()
             btnSpace?.text = "කුවි"
             syncTopLanguageButtons()
+            }
         }
 
         btnTopEn?.setOnClickListener {
@@ -704,7 +705,7 @@ class ShadowIME : InputMethodService() {
         )
         for ((id, token) in digitMap) {
             view.findViewById<Button>(id)?.setOnClickListener {
-                calcExpr.append(token)
+                calcExpr.append(token.toString())
                 tvExpr.text = calcExpr.toString()
             }
         }
@@ -987,4 +988,4 @@ class ShadowIME : InputMethodService() {
         }
     }
 }
-}
+
