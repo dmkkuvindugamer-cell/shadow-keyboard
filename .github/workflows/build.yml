@@ -23,6 +23,9 @@ jobs:
         with:
           accept-android-sdk-licenses: true
 
+      - name: Accept all SDK licenses non-interactively
+        run: yes | sdkmanager --licenses > /dev/null || true
+
       - name: Create Gradle Wrapper if missing
         run: |
           if [ ! -f gradlew ]; then
