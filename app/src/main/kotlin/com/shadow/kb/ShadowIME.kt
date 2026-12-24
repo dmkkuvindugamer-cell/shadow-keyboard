@@ -1,14 +1,18 @@
 package com.shadow.kb
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
+import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.inputmethodservice.InputMethodService
 import android.view.Gravity
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -19,6 +23,14 @@ class ShadowIME : InputMethodService() {
     private var isShiftOn = false
     private val singlishBuffer = StringBuilder()
     private var lastConvertedLength = 0
+
+    // Swipe typing state
+    private var isSwiping = false
+    private var lastSwipedKey: String? = null
+    private val swipeWordBuilder = StringBuilder()
+
+    // Calculator state
+    private val calcInput = StringBuilder()
 
     private val sinhalaMap = mapOf(
         "q" to "ද", "w" to "ව", "e" to "එ", "r" to "ර", "t" to "ට",
@@ -49,7 +61,78 @@ class ShadowIME : InputMethodService() {
 
         btnToggle = view.findViewById(R.id.btn_si_toggle)
         tvStatus = view.findViewById(R.id.tv_kb_status)
-        tvStatus.text = if (singlishEnabled) "SHADOW • SINGLISH READY" else "SHADOW"
+
+        val calcPanel = view.findViewById<LinearLayout>(R.id.panel_calculator)
+        val notePanel = view.findViewById<LinearLayout>(R.id.panel_notepad)
+        val tvCalcExpr = view.findViewById<TextView>(R.id.tv_calc_expr)
+        val etNote = view.findViewById<EditText>(R.id.et_quick_note)
+        etNote.setText(prefs.getString("saved_quick_note", ""))
+
+        // Voice typing button
+        view.findViewById<Button>(R.id.btn_voice).setOnClickListener {
+            val intent = Intent(this, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                putExtra("start_voice_typing", true)
+            }
+            startActivity(intent)
+        }
+
+        // Calculator toggle
+        view.findViewById<Button>(R.id.btn_calc_toggle).setOnClickListener {
+            notePanel.visibility = View.GONE
+            calcPanel.visibility = if (calcPanel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+        }
+
+        // Note Pad toggle
+        view.findViewById<Button>(R.id.btn_note_toggle).setOnClickListener {
+            calcPanel.visibility = View.GONE
+            notePanel.visibility = if (notePanel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+        }
+
+        // Calculator buttons
+        fun appendCalc(token: String) {
+            calcInput.append(token)
+            tvCalcExpr.text = calcInput.toString()
+        }
+
+        listOf(
+            R.id.calc_0 to "0", R.id.calc_1 to "1", R.id.calc_2 to "2", R.id.calc_3 to "3",
+            R.id.calc_4 to "4", R.id.calc_5 to "5", R.id.calc_6 to "6", R.id.calc_7 to "7",
+            R.id.calc_8 to "8", R.id.calc_9 to "9", R.id.calc_plus to "+", R.id.calc_minus to "-",
+            R.id.calc_mul to "*", R.id.calc_div to "/"
+        ).forEach { (id, sym) ->
+            view.findViewById<Button>(id).setOnClickListener { appendCalc(sym) }
+        }
+
+        view.findViewById<Button>(R.id.btn_calc_clear).setOnClickListener {
+            calcInput.clear()
+            tvCalcExpr.text = "0"
+        }
+
+        view.findViewById<Button>(R.id.calc_eq).setOnClickListener {
+            val res = evalSimpleExpression(calcInput.toString())
+            calcInput.clear()
+            calcInput.append(res)
+            tvCalcExpr.text = res
+        }
+
+        view.findViewById<Button>(R.id.btn_calc_insert).setOnClickListener {
+            val textToInsert = if (tvCalcExpr.text.isNullOrBlank()) "0" else tvCalcExpr.text.toString()
+            currentInputConnection?.commitText(textToInsert, 1)
+        }
+
+        // Note Pad actions
+        view.findViewById<Button>(R.id.btn_note_save).setOnClickListener {
+            prefs.edit().putString("saved_quick_note", etNote.text.toString()).apply()
+            tvStatus.text = "NOTE SAVED"
+        }
+
+        view.findViewById<Button>(R.id.btn_note_insert).setOnClickListener {
+            val noteText = etNote.text.toString()
+            if (noteText.isNotEmpty()) {
+                currentInputConnection?.commitText(noteText, 1)
+            }
+        }
 
         val rowNumbers = view.findViewById<LinearLayout>(R.id.row_numbers)
         val row1 = view.findViewById<LinearLayout>(R.id.row_1)
@@ -158,6 +241,45 @@ class ShadowIME : InputMethodService() {
         return view
     }
 
+    private fun evalSimpleExpression(expr: String): String {
+        if (expr.isBlank()) return "0"
+        return try {
+            val tokens = mutableListOf<String>()
+            val numBuf = StringBuilder()
+            for (ch in expr) {
+                if (ch.isDigit() || ch == '.') {
+                    numBuf.append(ch)
+                } else if (ch in listOf('+', '-', '*', '/')) {
+                    if (numBuf.isNotEmpty()) {
+                        tokens.add(numBuf.toString())
+                        numBuf.clear()
+                    }
+                    tokens.add(ch.toString())
+                }
+            }
+            if (numBuf.isNotEmpty()) tokens.add(numBuf.toString())
+            if (tokens.isEmpty()) return "0"
+
+            var acc = tokens[0].toDoubleOrNull() ?: return "Err"
+            var idx = 1
+            while (idx + 1 < tokens.size) {
+                val op = tokens[idx]
+                val rhs = tokens[idx + 1].toDoubleOrNull() ?: return "Err"
+                acc = when (op) {
+                    "+" -> acc + rhs
+                    "-" -> acc - rhs
+                    "*" -> acc * rhs
+                    "/" -> if (rhs == 0.0) return "Err" else acc / rhs
+                    else -> acc
+                }
+                idx += 2
+            }
+            if (acc % 1.0 == 0.0) acc.toLong().toString() else acc.toString()
+        } catch (_: Exception) {
+            "Err"
+        }
+    }
+
     private fun resetSinglishBuffer() {
         singlishBuffer.clear()
         lastConvertedLength = 0
@@ -174,6 +296,17 @@ class ShadowIME : InputMethodService() {
             ic.commitText(converted, 1)
             lastConvertedLength = converted.length
         }
+    }
+
+    private fun findKeyAtRawTouch(rawX: Int, rawY: Int): String? {
+        val rect = Rect()
+        for ((k, frame) in keyFrames) {
+            frame.getGlobalVisibleRect(rect)
+            if (rect.contains(rawX, rawY)) {
+                return k
+            }
+        }
+        return null
     }
 
     private fun keyBgDrawable(): GradientDrawable {
@@ -225,6 +358,49 @@ class ShadowIME : InputMethodService() {
 
         frame.addView(tvMain)
         frame.addView(tvHint)
+
+        frame.setOnTouchListener { _, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    isSwiping = false
+                    lastSwipedKey = enKey
+                    swipeWordBuilder.clear()
+                    swipeWordBuilder.append(enKey)
+                    false
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val hovered = findKeyAtRawTouch(event.rawX.toInt(), event.rawY.toInt())
+                    if (hovered != null && hovered != lastSwipedKey) {
+                        isSwiping = true
+                        lastSwipedKey = hovered
+                        swipeWordBuilder.append(hovered)
+                        tvStatus.text = "SWIPE: ${swipeWordBuilder}"
+                    }
+                    false
+                }
+                MotionEvent.ACTION_UP -> {
+                    if (isSwiping && swipeWordBuilder.length > 1) {
+                        val swipedRaw = swipeWordBuilder.toString()
+                        val outWord = if (isSinhalaMode || singlishEnabled) {
+                            SinglishConverter.convertWord(swipedRaw)
+                        } else {
+                            swipedRaw
+                        }
+                        resetSinglishBuffer()
+                        currentInputConnection?.commitText("$outWord ", 1)
+                        tvStatus.text = "SWIPE + SHADOW"
+                        isSwiping = false
+                        swipeWordBuilder.clear()
+                        true
+                    } else {
+                        isSwiping = false
+                        swipeWordBuilder.clear()
+                        false
+                    }
+                }
+                else -> false
+            }
+        }
 
         frame.setOnClickListener {
             if (isSinhalaMode) {

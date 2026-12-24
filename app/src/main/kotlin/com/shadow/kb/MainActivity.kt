@@ -1,9 +1,11 @@
 package com.shadow.kb
 
+import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.speech.RecognizerIntent
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.Button
@@ -14,6 +16,7 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.switchmaterial.SwitchMaterial
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
@@ -35,11 +38,35 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val voiceLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == RESULT_OK) {
+            val matches = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+            val spoken = matches?.firstOrNull()
+            if (!spoken.isNullOrBlank()) {
+                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                cm.setPrimaryClip(ClipData.newPlainText("Shadow Voice", spoken))
+                getSharedPreferences("shadow_kb_prefs", Context.MODE_PRIVATE)
+                    .edit()
+                    .putString("last_voice_text", spoken)
+                    .apply()
+                findViewById<TextView>(R.id.tv_section_body).text =
+                    "Voice recognized & copied:\n$spoken"
+                Toast.makeText(this, "Voice text copied: $spoken", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
         val prefs = getSharedPreferences("shadow_kb_prefs", Context.MODE_PRIVATE)
+
+        if (intent?.getBooleanExtra("start_voice_typing", false) == true) {
+            launchVoiceTyping()
+        }
 
         val accountCard = findViewById<LinearLayout>(R.id.card_account)
         val customPhotoCard = findViewById<LinearLayout>(R.id.card_custom_photo)
@@ -95,12 +122,13 @@ class MainActivity : AppCompatActivity() {
             customPhotoCard.visibility = if (tab == "THEMES" || tab == "SETTINGS") View.VISIBLE else View.GONE
             coreSettingsCard.visibility = if (tab == "SETTINGS") View.VISIBLE else View.GONE
 
+            val lastVoice = prefs.getString("last_voice_text", "(None)")
             tvBody.text = when (tab) {
-                "MENU" -> "Menu:\n• Enable Shadow in Phone Settings > Languages & Input\n• Current Size: ${prefs.getString("pref_kb_size", "Normal (100%)")}\n• Latest Clipboard: ${getLatestClipboardText()}"
+                "MENU" -> "Menu:\n• Enable Shadow in Phone Settings > Languages & Input\n• Last Voice Text: $lastVoice\n• Latest Clipboard: ${getLatestClipboardText()}"
                 "THEMES" -> "Themes:\n• Pick a custom photo above for background\n• Neon HUD colors: #120B24, #A020F0, #00FFFF, #FF007F"
                 "SETTINGS" -> "Active Config:\n• Number Row: ${if (swNumberRow.isChecked) "ON" else "OFF"}\n• Singlish Converter: ${if (swSinglish.isChecked) "ON" else "OFF"}\n• Clipboard Save: ${if (swClipboard.isChecked) "ON" else "OFF"}"
-                "ABOUT" -> "Shadow Keyboard (Sinhala + English)\nBuild: Termux + GitHub Actions"
-                else -> "Account details displayed above.\nSample Singlish test ('kohomada'): ${SinglishConverter.convertWord("kohomada")}"
+                "ABOUT" -> "Shadow Keyboard (Sinhala + English)\nFeatures: Voice, Swipe, Calculator, Note Pad"
+                else -> "Account details displayed above.\nSample Singlish ('kohomada'): ${SinglishConverter.convertWord("kohomada")}"
             }
         }
 
@@ -111,5 +139,24 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.tab_settings).setOnClickListener { showTab("SETTINGS") }
         findViewById<Button>(R.id.tab_about).setOnClickListener { showTab("ABOUT") }
         findViewById<Button>(R.id.tab_more).setOnClickListener { showTab("MORE") }
+    }
+
+    private fun launchVoiceTyping() {
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "si-LK")
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "si-LK")
+            putExtra(RecognizerIntent.EXTRA_ONLY_RETURN_LANGUAGE_PREFERENCE, false)
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "සිංහලෙන් හෝ ඉංග්‍රීසියෙන් කතා කරන්න...")
+        }
+        try {
+            voiceLauncher.launch(intent)
+        } catch (_: Exception) {
+            Toast.makeText(
+                this,
+                "Speech recognition service unavailable on device (${Locale.getDefault()})",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
     }
 }
