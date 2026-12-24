@@ -360,4 +360,42 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+
+    // --- Added from Shadow Keyboard UI Settings ---
+    private fun readKeyboardUiSettings(): Map<String, Any> {
+        val prefs = getSharedPreferences("shadow_kb_prefs", android.content.Context.MODE_PRIVATE)
+        return mapOf(
+            "size_preset" to (prefs.getString("pref_size_preset", "Medium") ?: "Medium"),
+            "key_height_factor" to (prefs.getFloat("pref_key_height_factor", 1.0f).coerceIn(0.75f, 1.45f)),
+            "font_size_factor" to (prefs.getFloat("pref_font_size_factor", 1.0f).coerceIn(0.75f, 1.35f)),
+            "key_spacing_dp" to (prefs.getInt("pref_key_spacing_dp", 2).coerceIn(0, 10)),
+            "nav_bar_distance_dp" to (prefs.getInt("pref_nav_bar_distance_dp", 48).coerceIn(0, 80)),
+            "letter_symbol_color" to (prefs.getString("pref_letter_symbol_color", "#FFFFFF") ?: "#FFFFFF"),
+            "font_style_family" to (prefs.getString("pref_font_style_family", "Default") ?: "Default"),
+            "sinhala_layout_engine" to (prefs.getString("pref_sinhala_layout_engine", "Smart Phonetic") ?: "Smart Phonetic"),
+            "emoji_bar_suggestions" to prefs.getBoolean("pref_emoji_bar_suggestions", true),
+            "action_keys_box" to prefs.getBoolean("pref_action_keys_box", false),
+            "wallpaper_sync" to prefs.getBoolean("pref_wallpaper_sync", false),
+            "sound_pack" to (prefs.getString("pref_sound_pack", "Mechanical") ?: "Mechanical")
+        )
+    }
+
+    private fun resetAllKeyboardUiSettings() {
+        val prefs = getSharedPreferences("shadow_kb_prefs", android.content.Context.MODE_PRIVATE)
+        prefs.edit()
+            .putString("pref_size_preset", "Medium")
+            .putFloat("pref_key_height_factor", 1.0f)
+            .putFloat("pref_font_size_factor", 1.0f)
+            .putInt("pref_key_spacing_dp", 2)
+            .putInt("pref_nav_bar_distance_dp", 48)
+            .putString("pref_letter_symbol_color", "#FFFFFF")
+            .putString("pref_font_style_family", "Default")
+            .putString("pref_sinhala_layout_engine", "Smart Phonetic")
+            .putBoolean("pref_emoji_bar_suggestions", true)
+            .putBoolean("pref_action_keys_box", false)
+            .putBoolean("pref_wallpaper_sync", false)
+            .putString("pref_sound_pack", "Mechanical")
+            .apply()
+    }
+
 }
