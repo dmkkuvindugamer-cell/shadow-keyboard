@@ -4,10 +4,15 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Rect
+import android.graphics.Typeface
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.GradientDrawable
 import android.inputmethodservice.InputMethodService
 import android.net.Uri
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -32,10 +37,15 @@ class ShadowIME : InputMethodService() {
 
     private val calcInput = StringBuilder()
 
-    // Active theme palette
     private var keyBgHex = "#252529"
-    private var hintColorHex = "#C8C8D2"
-    private var accentColorHex = "#00FFFF"
+    private var hintColorHex = "#00FFFF"
+    private var borderColorHex = "#A020F0"
+    private var borderWidthPx = 2
+    private var cornerRadiusPx = 14f
+    private var keyTypeface: Typeface = Typeface.DEFAULT
+    private var showDualLabel = true
+    private var hapticEnabled = true
+    private var swipeEnabled = true
 
     private val sinhalaMap = mapOf(
         "q" to "ද", "w" to "ව", "e" to "එ", "r" to "ර", "t" to "ට",
@@ -54,12 +64,38 @@ class ShadowIME : InputMethodService() {
         val view = layoutInflater.inflate(R.layout.keyboard_view, null)
         val prefs = getSharedPreferences("shadow_kb_prefs", Context.MODE_PRIVATE)
 
-        val themeName = prefs.getString("pref_kb_theme", "Shadow Neon") ?: "Shadow Neon"
+        val themeName = prefs.getString("pref_kb_theme", "Shadow Dark") ?: "Shadow Dark"
         val customPhotoUri = prefs.getString("custom_photo_uri", null)
-        applyKeyboardTheme(view, themeName, customPhotoUri)
+        val layoutMode = prefs.getString("pref_kb_layout", "Sinhala (Singlish Phonetic) + English QWERTY")
+            ?: "Sinhala (Singlish Phonetic) + English QWERTY"
+        val emojiPack = prefs.getString("pref_emoji_pack", "Style: Mood & Love") ?: "Style: Mood & Love"
+        val fontStyle = prefs.getString("pref_font_style", "Futuristic Neon") ?: "Futuristic Neon"
+        val cornerStyle = prefs.getString("pref_corner_style", "Cyber") ?: "Cyber"
 
+        borderWidthPx = (prefs.getInt("pref_border_thickness", 2).coerceIn(0, 6)) * 2
+        borderColorHex = prefs.getString("pref_glow_color", "#A020F0") ?: "#A020F0"
+        showDualLabel = prefs.getBoolean("pref_dual_label", true)
+        hapticEnabled = prefs.getBoolean("pref_haptic", true)
+        swipeEnabled = prefs.getBoolean("pref_swipe", true)
+
+        cornerRadiusPx = when (cornerStyle) {
+            "Sharp" -> 2f
+            "Round" -> 24f
+            else -> 12f
+        }
+
+        keyTypeface = when (fontStyle) {
+            "Sinhala Unicode" -> Typeface.SANS_SERIF
+            "Retro Cyber" -> Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+            "Roboto Mono" -> Typeface.MONOSPACE
+            else -> Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        }
+
+        applyThemeToRoot(view, themeName, customPhotoUri)
+
+        isSinhalaMode = layoutMode.startsWith("Sinhala")
+        val singlishEnabled = layoutMode.contains("Singlish") && prefs.getBoolean("pref_phonetic_auto", true)
         val showNumberRow = prefs.getBoolean("pref_number_row", true)
-        val singlishEnabled = prefs.getBoolean("pref_singlish_mode", true)
         val sizePref = prefs.getString("pref_kb_size", "Normal (100%)") ?: "Normal (100%)"
         val scale = when {
             sizePref.contains("85%") -> 0.85f
@@ -69,8 +105,18 @@ class ShadowIME : InputMethodService() {
         val rowHeightPx = (48 * scale).toInt()
 
         btnToggle = view.findViewById(R.id.btn_si_toggle)
+        btnToggle.text = if (isSinhalaMode) "සිං" else "EN"
+
         tvStatus = view.findViewById(R.id.tv_kb_status)
-        tvStatus.setTextColor(Color.parseColor(accentColorHex))
+        tvStatus.setTextColor(Color.parseColor(hintColorHex))
+        tvStatus.text = if (swipeEnabled) "SWIPE + $themeName" else themeName
+
+        // Quick emojis per selected style pack
+        val emojiList = when {
+            emojiPack.contains("Reactions") -> listOf("😂", "🔥", "💯", "👏", "😮", "🤯", "😎", "🙌", "✨", "❤️", "👍")
+            emojiPack.contains("Sinhala") -> listOf("🙏", "💐", "🎉", "❤️", "😊", "🌺", "☕", "🌙", "✨", "👍", "🔥")
+            else -> listOf("💔", "😔", "🥺", "🫶", "😭", "😒", "🌚", "🍼", "💋", "🥹", "🤭")
+        }
 
         val calcPanel = view.findViewById<LinearLayout>(R.id.panel_calculator)
         val notePanel = view.findViewById<LinearLayout>(R.id.panel_notepad)
@@ -79,6 +125,7 @@ class ShadowIME : InputMethodService() {
         etNote.setText(prefs.getString("saved_quick_note", ""))
 
         view.findViewById<Button>(R.id.btn_voice).setOnClickListener {
+            vibrateKey()
             val intent = Intent(this, MainActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 putExtra("start_voice_typing", true)
@@ -87,11 +134,13 @@ class ShadowIME : InputMethodService() {
         }
 
         view.findViewById<Button>(R.id.btn_calc_toggle).setOnClickListener {
+            vibrateKey()
             notePanel.visibility = View.GONE
             calcPanel.visibility = if (calcPanel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
         }
 
         view.findViewById<Button>(R.id.btn_note_toggle).setOnClickListener {
+            vibrateKey()
             calcPanel.visibility = View.GONE
             notePanel.visibility = if (notePanel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
         }
@@ -123,8 +172,8 @@ class ShadowIME : InputMethodService() {
         }
 
         view.findViewById<Button>(R.id.btn_calc_insert).setOnClickListener {
-            val textToInsert = if (tvCalcExpr.text.isNullOrBlank()) "0" else tvCalcExpr.text.toString()
-            currentInputConnection?.commitText(textToInsert, 1)
+            val out = if (tvCalcExpr.text.isNullOrBlank()) "0" else tvCalcExpr.text.toString()
+            currentInputConnection?.commitText(out, 1)
         }
 
         view.findViewById<Button>(R.id.btn_note_save).setOnClickListener {
@@ -155,6 +204,7 @@ class ShadowIME : InputMethodService() {
                 val b = Button(this).apply {
                     text = num
                     textSize = 13f
+                    typeface = keyTypeface
                     setTextColor(Color.parseColor("#E6E6EC"))
                     background = keyBgDrawable()
                     setPadding(0, 0, 0, 0)
@@ -164,6 +214,7 @@ class ShadowIME : InputMethodService() {
                         1f
                     ).apply { setMargins(2, 1, 2, 1) }
                     setOnClickListener {
+                        vibrateKey()
                         resetSinglishBuffer()
                         currentInputConnection?.commitText(num, 1)
                     }
@@ -172,6 +223,34 @@ class ShadowIME : InputMethodService() {
             }
         } else {
             rowNumbers.visibility = View.GONE
+        }
+
+        // Add emoji strip dynamically above row1
+        val emojiRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                (30 * scale).toInt()
+            )
+        }
+        emojiList.forEach { em ->
+            val tvE = TextView(this).apply {
+                text = em
+                textSize = 15f
+                gravity = Gravity.CENTER
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
+                setOnClickListener {
+                    vibrateKey()
+                    currentInputConnection?.commitText(em, 1)
+                }
+            }
+            emojiRow.addView(tvE)
+        }
+        val rootLinear = view as LinearLayout
+        val idxRow1 = rootLinear.indexOfChild(row1)
+        if (idxRow1 >= 0) {
+            rootLinear.addView(emojiRow, idxRow1)
         }
 
         keyFrames.clear()
@@ -183,6 +262,7 @@ class ShadowIME : InputMethodService() {
         }
 
         val shiftBtn = createBottomActionButton("⇧", 1.25f) {
+            vibrateKey()
             isShiftOn = !isShiftOn
             refreshKeyLabels()
         }
@@ -193,6 +273,7 @@ class ShadowIME : InputMethodService() {
         }
 
         val delBtn = createBottomActionButton("⌫", 1.25f) {
+            vibrateKey()
             if (singlishBuffer.isNotEmpty()) {
                 singlishBuffer.deleteCharAt(singlishBuffer.length - 1)
                 updateSinglishText()
@@ -203,6 +284,7 @@ class ShadowIME : InputMethodService() {
         row3.addView(delBtn)
 
         val toggleAction = View.OnClickListener {
+            vibrateKey()
             isSinhalaMode = !isSinhalaMode
             resetSinglishBuffer()
             btnToggle.text = if (isSinhalaMode) "සිං" else "EN"
@@ -217,26 +299,31 @@ class ShadowIME : InputMethodService() {
         }
 
         view.findViewById<Button>(R.id.btn_123).setOnClickListener {
+            vibrateKey()
             resetSinglishBuffer()
             currentInputConnection?.commitText("123", 1)
         }
 
         view.findViewById<Button>(R.id.btn_comma).setOnClickListener {
+            vibrateKey()
             resetSinglishBuffer()
             currentInputConnection?.commitText(",", 1)
         }
 
         view.findViewById<Button>(R.id.btn_space).setOnClickListener {
+            vibrateKey()
             resetSinglishBuffer()
             currentInputConnection?.commitText(" ", 1)
         }
 
         view.findViewById<Button>(R.id.btn_dot).setOnClickListener {
+            vibrateKey()
             resetSinglishBuffer()
             currentInputConnection?.commitText(".", 1)
         }
 
         view.findViewById<Button>(R.id.btn_enter).setOnClickListener {
+            vibrateKey()
             resetSinglishBuffer()
             currentInputConnection?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER))
             currentInputConnection?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER))
@@ -246,41 +333,57 @@ class ShadowIME : InputMethodService() {
         return view
     }
 
-    private fun applyKeyboardTheme(root: View, themeName: String, photoUriStr: String?) {
+    private fun applyThemeToRoot(root: View, themeName: String, photoUriStr: String?) {
         when (themeName) {
-            "Crimson Shadow" -> {
-                root.setBackgroundColor(Color.parseColor("#1A0510"))
-                keyBgHex = "#330B1E"
-                hintColorHex = "#FF85B8"
-                accentColorHex = "#FF007F"
+            "Neon Cyberpunk" -> {
+                root.setBackgroundColor(Color.parseColor("#140724"))
+                keyBgHex = "#2A0E44"
+                hintColorHex = "#FF79C6"
             }
-            "Cyber Violet" -> {
-                root.setBackgroundColor(Color.parseColor("#180A2E"))
-                keyBgHex = "#2A144D"
-                hintColorHex = "#D8A8FF"
-                accentColorHex = "#C060FF"
+            "Midnight Purple" -> {
+                root.setBackgroundColor(Color.parseColor("#110726"))
+                keyBgHex = "#231047"
+                hintColorHex = "#C4B5FD"
+            }
+            "Matrix Green" -> {
+                root.setBackgroundColor(Color.parseColor("#06170C"))
+                keyBgHex = "#0D2B18"
+                hintColorHex = "#50FA7B"
             }
             "Custom Photo" -> {
                 root.setBackgroundColor(Color.parseColor("#120B24"))
-                keyBgHex = "#CC1E1338"
+                keyBgHex = "#C81E1338"
                 hintColorHex = "#00FFFF"
-                accentColorHex = "#00FFFF"
                 if (!photoUriStr.isNullOrBlank()) {
                     try {
                         val stream = contentResolver.openInputStream(Uri.parse(photoUriStr))
-                        val drawable = BitmapDrawable(resources, stream)
-                        root.background = drawable
+                        root.background = BitmapDrawable(resources, stream)
                     } catch (_: Exception) {
                         root.setBackgroundColor(Color.parseColor("#120B24"))
                     }
                 }
             }
             else -> {
-                root.setBackgroundColor(Color.parseColor("#120B24"))
+                root.setBackgroundColor(Color.parseColor("#0D0D0F"))
                 keyBgHex = "#252529"
                 hintColorHex = "#00FFFF"
-                accentColorHex = "#00FFFF"
             }
+        }
+    }
+
+    private fun vibrateKey() {
+        if (!hapticEnabled) return
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val vm = getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
+                vm.defaultVibrator.vibrate(VibrationEffect.createOneShot(14, VibrationEffect.DEFAULT_AMPLITUDE))
+            } else {
+                @Suppress("DEPRECATION")
+                val v = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+                @Suppress("DEPRECATION")
+                v.vibrate(14)
+            }
+        } catch (_: Exception) {
         }
     }
 
@@ -356,7 +459,10 @@ class ShadowIME : InputMethodService() {
         return GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             setColor(Color.parseColor(keyBgHex))
-            cornerRadius = 14f
+            cornerRadius = cornerRadiusPx
+            if (borderWidthPx > 0) {
+                setStroke(borderWidthPx, Color.parseColor(borderColorHex))
+            }
         }
     }
 
@@ -378,6 +484,7 @@ class ShadowIME : InputMethodService() {
             tag = "main"
             text = if (isShiftOn) enKey.uppercase() else enKey
             textSize = 18f
+            typeface = keyTypeface
             setTextColor(Color.parseColor("#E6E6EC"))
             gravity = Gravity.CENTER
             layoutParams = FrameLayout.LayoutParams(
@@ -390,6 +497,8 @@ class ShadowIME : InputMethodService() {
             tag = "hint"
             text = siChar
             textSize = 10f
+            typeface = keyTypeface
+            visibility = if (showDualLabel) View.VISIBLE else View.GONE
             setTextColor(Color.parseColor(hintColorHex))
             gravity = Gravity.TOP or Gravity.END
             setPadding(0, 4, 8, 0)
@@ -403,6 +512,7 @@ class ShadowIME : InputMethodService() {
         frame.addView(tvHint)
 
         frame.setOnTouchListener { _, event ->
+            if (!swipeEnabled) return@setOnTouchListener false
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     isSwiping = false
@@ -431,7 +541,7 @@ class ShadowIME : InputMethodService() {
                         }
                         resetSinglishBuffer()
                         currentInputConnection?.commitText("$outWord ", 1)
-                        tvStatus.text = "SWIPE + SHADOW"
+                        tvStatus.text = "SWIPE READY"
                         isSwiping = false
                         swipeWordBuilder.clear()
                         true
@@ -446,6 +556,7 @@ class ShadowIME : InputMethodService() {
         }
 
         frame.setOnClickListener {
+            vibrateKey()
             if (isSinhalaMode) {
                 resetSinglishBuffer()
                 currentInputConnection?.commitText(siChar, 1)
@@ -459,6 +570,7 @@ class ShadowIME : InputMethodService() {
         }
 
         frame.setOnLongClickListener {
+            vibrateKey()
             resetSinglishBuffer()
             currentInputConnection?.commitText(siChar, 1)
             true
@@ -472,6 +584,7 @@ class ShadowIME : InputMethodService() {
         return Button(this).apply {
             text = label
             textSize = 15f
+            typeface = keyTypeface
             setTextColor(Color.parseColor("#D8D8E0"))
             background = keyBgDrawable()
             setPadding(0, 0, 0, 0)
@@ -490,6 +603,7 @@ class ShadowIME : InputMethodService() {
             val tvHint = frame.findViewWithTag<TextView>("hint")
             val siChar = sinhalaMap[enKey] ?: enKey
             val enLabel = if (isShiftOn) enKey.uppercase() else enKey
+            tvHint.visibility = if (showDualLabel) View.VISIBLE else View.GONE
             if (isSinhalaMode) {
                 tvMain.text = siChar
                 tvHint.text = enLabel

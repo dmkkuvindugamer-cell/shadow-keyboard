@@ -2,29 +2,34 @@ package com.shadow.kb
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.provider.Settings
 import android.speech.RecognizerIntent
 import android.view.View
+import android.view.inputmethod.InputMethodManager
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.RadioGroup
+import android.widget.SeekBar
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.switchmaterial.SwitchMaterial
 import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
-    private val themeOptions = listOf(
-        "Shadow Neon",
-        "Crimson Shadow",
-        "Cyber Violet",
-        "Custom Photo"
+    private val layoutModes = listOf(
+        "Sinhala (Singlish Phonetic) + English QWERTY",
+        "Sinhala (Wijesekera Hints) + English QWERTY",
+        "English QWERTY Only"
     )
 
     private val pickImageLauncher = registerForActivityResult(
@@ -43,9 +48,8 @@ class MainActivity : AppCompatActivity() {
                 .putString("custom_photo_uri", uri.toString())
                 .putString("pref_kb_theme", "Custom Photo")
                 .apply()
-            findViewById<TextView>(R.id.tv_custom_photo_status).text = "Selected: $uri"
-            findViewById<Spinner>(R.id.sp_kb_theme).setSelection(themeOptions.indexOf("Custom Photo"))
-            Toast.makeText(this, "Custom photo theme applied", Toast.LENGTH_SHORT).show()
+            findViewById<RadioGroup>(R.id.rg_kb_theme).check(R.id.rb_theme_custom_photo)
+            Toast.makeText(this, "Custom photo theme selected", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -62,8 +66,6 @@ class MainActivity : AppCompatActivity() {
                     .edit()
                     .putString("last_voice_text", spoken)
                     .apply()
-                findViewById<TextView>(R.id.tv_section_body).text =
-                    "Voice recognized & copied:\n$spoken"
                 Toast.makeText(this, "Voice text copied: $spoken", Toast.LENGTH_LONG).show()
             }
         }
@@ -79,89 +81,240 @@ class MainActivity : AppCompatActivity() {
             launchVoiceTyping()
         }
 
-        val accountCard = findViewById<LinearLayout>(R.id.card_account)
-        val customPhotoCard = findViewById<LinearLayout>(R.id.card_custom_photo)
-        val coreSettingsCard = findViewById<LinearLayout>(R.id.card_core_settings)
-        val tvPhotoStatus = findViewById<TextView>(R.id.tv_custom_photo_status)
-        val tvBody = findViewById<TextView>(R.id.tv_section_body)
+        val tvImeMsg = findViewById<TextView>(R.id.tv_ime_status_msg)
+        val btnEnableIme = findViewById<Button>(R.id.btn_enable_ime)
+        val btnSwitchIme = findViewById<Button>(R.id.btn_switch_ime)
 
-        val savedPhoto = prefs.getString("custom_photo_uri", null)
-        tvPhotoStatus.text = if (savedPhoto != null) "Selected: $savedPhoto" else "No custom photo selected"
+        btnEnableIme.setOnClickListener {
+            startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
+        }
+        btnSwitchIme.setOnClickListener {
+            val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+            imm.showInputMethodPicker()
+        }
 
-        val spTheme = findViewById<Spinner>(R.id.sp_kb_theme)
-        spTheme.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, themeOptions)
-        val savedTheme = prefs.getString("pref_kb_theme", "Shadow Neon") ?: "Shadow Neon"
-        spTheme.setSelection(themeOptions.indexOf(savedTheme).coerceAtLeast(0))
+        if (!isShadowKeyboardEnabled() && !prefs.getBoolean("shown_ime_dialog_once", false)) {
+            prefs.edit().putBoolean("shown_ime_dialog_once", true).apply()
+            AlertDialog.Builder(this)
+                .setTitle("Activate Shadow Keyboard")
+                .setMessage("To use Shadow Keyboard while typing, enable it in Input Methods first.")
+                .setPositiveButton("Open Settings") { _, _ ->
+                    startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
+                }
+                .setNegativeButton("Later", null)
+                .show()
+        }
+
+        refreshImeBanner(tvImeMsg)
+
+        // Layout Change
+        val tvCurrentLayout = findViewById<TextView>(R.id.tv_current_layout)
+        var layoutIdx = layoutModes.indexOf(
+            prefs.getString("pref_kb_layout", layoutModes.first())
+        ).coerceAtLeast(0)
+        tvCurrentLayout.text = layoutModes[layoutIdx]
+
+        findViewById<Button>(R.id.btn_layout_change).setOnClickListener {
+            layoutIdx = (layoutIdx + 1) % layoutModes.size
+            tvCurrentLayout.text = layoutModes[layoutIdx]
+            prefs.edit().putString("pref_kb_layout", layoutModes[layoutIdx]).apply()
+            Toast.makeText(this, "Layout: ${layoutModes[layoutIdx]}", Toast.LENGTH_SHORT).show()
+        }
+
+        val swDualLabel = findViewById<SwitchMaterial>(R.id.sw_dual_label)
+        val swKeyPreview = findViewById<SwitchMaterial>(R.id.sw_key_preview)
+        swDualLabel.isChecked = prefs.getBoolean("pref_dual_label", true)
+        swKeyPreview.isChecked = prefs.getBoolean("pref_key_preview", true)
+
+        // Emoji Style
+        val rgEmoji = findViewById<RadioGroup>(R.id.rg_emoji_style)
+        when (prefs.getString("pref_emoji_style", "Shadow Neon")) {
+            "Standard Emoji" -> rgEmoji.check(R.id.rb_emoji_std)
+            "3D Glossy Emoji" -> rgEmoji.check(R.id.rb_emoji_3d)
+            else -> rgEmoji.check(R.id.rb_emoji_neon)
+        }
+
+        val spEmojiPack = findViewById<Spinner>(R.id.sp_emoji_pack)
+        val packs = listOf("Style: Mood & Love", "Style: Reactions", "Style: Sinhala Chat")
+        spEmojiPack.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, packs)
+
+        // Font Style
+        val rgFont = findViewById<RadioGroup>(R.id.rg_font_style)
+        when (prefs.getString("pref_font_style", "Futuristic Neon")) {
+            "Sinhala Unicode" -> rgFont.check(R.id.rb_font_sinhala)
+            "Retro Cyber" -> rgFont.check(R.id.rb_font_retro)
+            "Roboto Mono" -> rgFont.check(R.id.rb_font_mono)
+            else -> rgFont.check(R.id.rb_font_neon)
+        }
+
+        // Border Thickness, Glow Color & Corner Style
+        val tvThickLbl = findViewById<TextView>(R.id.tv_border_thick_lbl)
+        val sbThick = findViewById<SeekBar>(R.id.sb_border_thickness)
+        val savedThick = prefs.getInt("pref_border_thickness", 2)
+        sbThick.progress = savedThick
+        tvThickLbl.text = "Border Thickness: ${savedThick}dp"
+
+        sbThick.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                tvThickLbl.text = "Border Thickness: ${progress}dp"
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+        })
+
+        var glowColor = prefs.getString("pref_glow_color", "#A020F0") ?: "#A020F0"
+        findViewById<Button>(R.id.btn_glow_purple).setOnClickListener {
+            glowColor = "#A020F0"
+            Toast.makeText(this, "Glow: Purple (#A020F0)", Toast.LENGTH_SHORT).show()
+        }
+        findViewById<Button>(R.id.btn_glow_cyan).setOnClickListener {
+            glowColor = "#00FFFF"
+            Toast.makeText(this, "Glow: Cyan (#00FFFF)", Toast.LENGTH_SHORT).show()
+        }
+        findViewById<Button>(R.id.btn_glow_pink).setOnClickListener {
+            glowColor = "#FF007F"
+            Toast.makeText(this, "Glow: Pink (#FF007F)", Toast.LENGTH_SHORT).show()
+        }
+
+        var cornerStyle = prefs.getString("pref_corner_style", "Cyber") ?: "Cyber"
+        findViewById<Button>(R.id.btn_corner_sharp).setOnClickListener {
+            cornerStyle = "Sharp"
+            Toast.makeText(this, "Corners: Sharp", Toast.LENGTH_SHORT).show()
+        }
+        findViewById<Button>(R.id.btn_corner_cyber).setOnClickListener {
+            cornerStyle = "Cyber"
+            Toast.makeText(this, "Corners: Cyber", Toast.LENGTH_SHORT).show()
+        }
+        findViewById<Button>(R.id.btn_corner_round).setOnClickListener {
+            cornerStyle = "Round"
+            Toast.makeText(this, "Corners: Round", Toast.LENGTH_SHORT).show()
+        }
+
+        val swKeyShadow = findViewById<SwitchMaterial>(R.id.sw_key_shadow)
+        swKeyShadow.isChecked = prefs.getBoolean("pref_key_shadow", true)
+
+        // Themes
+        val rgTheme = findViewById<RadioGroup>(R.id.rg_kb_theme)
+        when (prefs.getString("pref_kb_theme", "Shadow Dark")) {
+            "Neon Cyberpunk" -> rgTheme.check(R.id.rb_theme_cyberpunk)
+            "Midnight Purple" -> rgTheme.check(R.id.rb_theme_purple)
+            "Matrix Green" -> rgTheme.check(R.id.rb_theme_matrix)
+            "Custom Photo" -> rgTheme.check(R.id.rb_theme_custom_photo)
+            else -> rgTheme.check(R.id.rb_theme_shadow_dark)
+        }
 
         findViewById<Button>(R.id.btn_pick_photo).setOnClickListener {
             pickImageLauncher.launch("image/*")
         }
 
-        findViewById<Button>(R.id.btn_clear_photo).setOnClickListener {
+        // Advanced Functions
+        val swHaptic = findViewById<SwitchMaterial>(R.id.sw_haptic)
+        val swClipboard = findViewById<SwitchMaterial>(R.id.sw_clipboard)
+        val swSwipe = findViewById<SwitchMaterial>(R.id.sw_swipe)
+        val swPhoneticAuto = findViewById<SwitchMaterial>(R.id.sw_phonetic_auto)
+
+        swHaptic.isChecked = prefs.getBoolean("pref_haptic", true)
+        swClipboard.isChecked = prefs.getBoolean("pref_clipboard", true)
+        swSwipe.isChecked = prefs.getBoolean("pref_swipe", true)
+        swPhoneticAuto.isChecked = prefs.getBoolean("pref_phonetic_auto", true)
+
+        findViewById<Button>(R.id.btn_apply_all).setOnClickListener {
+            val selectedEmojiStyle = when (rgEmoji.checkedRadioButtonId) {
+                R.id.rb_emoji_std -> "Standard Emoji"
+                R.id.rb_emoji_3d -> "3D Glossy Emoji"
+                else -> "Shadow Neon"
+            }
+            val selectedFont = when (rgFont.checkedRadioButtonId) {
+                R.id.rb_font_sinhala -> "Sinhala Unicode"
+                R.id.rb_font_retro -> "Retro Cyber"
+                R.id.rb_font_mono -> "Roboto Mono"
+                else -> "Futuristic Neon"
+            }
+            val selectedTheme = when (rgTheme.checkedRadioButtonId) {
+                R.id.rb_theme_cyberpunk -> "Neon Cyberpunk"
+                R.id.rb_theme_purple -> "Midnight Purple"
+                R.id.rb_theme_matrix -> "Matrix Green"
+                R.id.rb_theme_custom_photo -> "Custom Photo"
+                else -> "Shadow Dark"
+            }
+
             prefs.edit()
-                .remove("custom_photo_uri")
-                .putString("pref_kb_theme", "Shadow Neon")
-                .apply()
-            spTheme.setSelection(0)
-            tvPhotoStatus.text = "No custom photo selected"
-            Toast.makeText(this, "Reset to Shadow Neon theme", Toast.LENGTH_SHORT).show()
-        }
-
-        val spSize = findViewById<Spinner>(R.id.sp_kb_size)
-        val sizes = listOf("Normal (100%)", "Compact (85%)", "Large (120%)")
-        spSize.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, sizes)
-        val savedSize = prefs.getString("pref_kb_size", sizes.first())
-        spSize.setSelection(sizes.indexOf(savedSize).coerceAtLeast(0))
-
-        val swNumberRow = findViewById<SwitchMaterial>(R.id.sw_number_row)
-        val swSinglish = findViewById<SwitchMaterial>(R.id.sw_singlish_mode)
-        val swClipboard = findViewById<SwitchMaterial>(R.id.sw_clipboard_save)
-
-        swNumberRow.isChecked = prefs.getBoolean("pref_number_row", true)
-        swSinglish.isChecked = prefs.getBoolean("pref_singlish_mode", true)
-        swClipboard.isChecked = prefs.getBoolean("pref_clipboard_save", true)
-
-        findViewById<Button>(R.id.btn_save_core).setOnClickListener {
-            val selectedTheme = spTheme.selectedItem.toString()
-            prefs.edit()
+                .putString("pref_kb_layout", layoutModes[layoutIdx])
+                .putBoolean("pref_dual_label", swDualLabel.isChecked)
+                .putBoolean("pref_key_preview", swKeyPreview.isChecked)
+                .putString("pref_emoji_style", selectedEmojiStyle)
+                .putString("pref_emoji_pack", spEmojiPack.selectedItem.toString())
+                .putString("pref_font_style", selectedFont)
+                .putInt("pref_border_thickness", sbThick.progress)
+                .putString("pref_glow_color", glowColor)
+                .putString("pref_corner_style", cornerStyle)
+                .putBoolean("pref_key_shadow", swKeyShadow.isChecked)
                 .putString("pref_kb_theme", selectedTheme)
-                .putString("pref_kb_size", spSize.selectedItem.toString())
-                .putBoolean("pref_number_row", swNumberRow.isChecked)
-                .putBoolean("pref_singlish_mode", swSinglish.isChecked)
-                .putBoolean("pref_clipboard_save", swClipboard.isChecked)
+                .putBoolean("pref_haptic", swHaptic.isChecked)
+                .putBoolean("pref_clipboard", swClipboard.isChecked)
+                .putBoolean("pref_swipe", swSwipe.isChecked)
+                .putBoolean("pref_phonetic_auto", swPhoneticAuto.isChecked)
                 .apply()
-            Toast.makeText(this, "Saved theme: $selectedTheme", Toast.LENGTH_SHORT).show()
+
+            Toast.makeText(this, "All settings saved for Shadow Keyboard!", Toast.LENGTH_SHORT).show()
         }
 
-        fun getLatestClipboardText(): String {
-            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            val item = cm.primaryClip?.getItemAt(0)
-            return item?.coerceToText(this)?.toString() ?: "(Empty clipboard)"
-        }
+        // Tabs
+        val accountCard = findViewById<LinearLayout>(R.id.card_account)
+        val groupLayoutEmoji = findViewById<LinearLayout>(R.id.group_layout_emoji)
+        val groupFontsBorder = findViewById<LinearLayout>(R.id.group_fonts_border)
+        val groupThemesAdv = findViewById<LinearLayout>(R.id.group_themes_advanced)
+        val tvTabInfo = findViewById<TextView>(R.id.tv_tab_info)
 
-        fun showTab(tab: String) {
-            accountCard.visibility = if (tab == "MORE") View.VISIBLE else View.GONE
-            customPhotoCard.visibility = if (tab == "THEMES" || tab == "SETTINGS") View.VISIBLE else View.GONE
-            coreSettingsCard.visibility = if (tab == "SETTINGS" || tab == "THEMES") View.VISIBLE else View.GONE
+        fun switchTab(tab: String) {
+            accountCard.visibility = if (tab == "MORE" || tab == "SETTINGS") View.VISIBLE else View.GONE
+            groupLayoutEmoji.visibility = if (tab == "SETTINGS") View.VISIBLE else View.GONE
+            groupFontsBorder.visibility = if (tab == "SETTINGS" || tab == "THEMES") View.VISIBLE else View.GONE
+            groupThemesAdv.visibility = if (tab == "SETTINGS" || tab == "THEMES") View.VISIBLE else View.GONE
 
-            val activeTheme = prefs.getString("pref_kb_theme", "Shadow Neon")
-            val lastVoice = prefs.getString("last_voice_text", "(None)")
-            tvBody.text = when (tab) {
-                "MENU" -> "Menu:\n• Active Theme: $activeTheme\n• Last Voice Text: $lastVoice\n• Latest Clipboard: ${getLatestClipboardText()}"
-                "THEMES" -> "Themes:\n• Choose Shadow Neon, Crimson Shadow, Cyber Violet, or Custom Photo above\n• Tap Save Settings to apply"
-                "SETTINGS" -> "Active Config:\n• Theme: $activeTheme\n• Number Row: ${if (swNumberRow.isChecked) "ON" else "OFF"}\n• Singlish Converter: ${if (swSinglish.isChecked) "ON" else "OFF"}"
-                "ABOUT" -> "Shadow Keyboard (Sinhala + English)\nThemes, Voice, Swipe, Calculator, Note Pad"
-                else -> "Account details displayed above.\nSample Singlish ('kohomada'): ${SinglishConverter.convertWord("kohomada")}"
+            tvTabInfo.text = when (tab) {
+                "MENU" -> "Menu: Use '1. Enable Keyboard' & '2. Select Shadow' above to activate typing."
+                "THEMES" -> "Themes & Borders: Select theme/photo/glow and tap 'Save & Apply All Settings'."
+                "ABOUT" -> "Shadow Keyboard v2.1 — Sinhala + English, Singlish, Emoji Packs, Voice, Swipe, Calculator & Note Pad."
+                "MORE" -> "Account: Kasun Perera • Premium Account Active."
+                else -> "All keyboard controls active. Tap 'Save & Apply All Settings' to update ShadowIME."
             }
         }
 
-        showTab("THEMES")
+        switchTab("SETTINGS")
 
-        findViewById<Button>(R.id.tab_menu).setOnClickListener { showTab("MENU") }
-        findViewById<Button>(R.id.tab_themes).setOnClickListener { showTab("THEMES") }
-        findViewById<Button>(R.id.tab_settings).setOnClickListener { showTab("SETTINGS") }
-        findViewById<Button>(R.id.tab_about).setOnClickListener { showTab("ABOUT") }
-        findViewById<Button>(R.id.tab_more).setOnClickListener { showTab("MORE") }
+        findViewById<Button>(R.id.tab_menu).setOnClickListener { switchTab("MENU") }
+        findViewById<Button>(R.id.tab_themes).setOnClickListener { switchTab("THEMES") }
+        findViewById<Button>(R.id.tab_settings).setOnClickListener { switchTab("SETTINGS") }
+        findViewById<Button>(R.id.tab_about).setOnClickListener { switchTab("ABOUT") }
+        findViewById<Button>(R.id.tab_more).setOnClickListener { switchTab("MORE") }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshImeBanner(findViewById(R.id.tv_ime_status_msg))
+    }
+
+    private fun isShadowKeyboardEnabled(): Boolean {
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        val target = ComponentName(this, ShadowIME::class.java).flattenToString()
+        return imm.enabledInputMethodList.any { it.id == target }
+    }
+
+    private fun isShadowKeyboardSelected(): Boolean {
+        val current = Settings.Secure.getString(contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
+        val target = ComponentName(this, ShadowIME::class.java).flattenToString()
+        return current == target
+    }
+
+    private fun refreshImeBanner(tv: TextView) {
+        val enabled = isShadowKeyboardEnabled()
+        val selected = isShadowKeyboardSelected()
+        tv.text = when {
+            enabled && selected -> "Status: Shadow Keyboard is ENABLED & ACTIVE."
+            enabled -> "Status: Enabled. Tap '2. Select Shadow' to switch active keyboard."
+            else -> "Status: Not enabled yet. Tap '1. Enable Keyboard' to activate."
+        }
     }
 
     private fun launchVoiceTyping() {
@@ -169,7 +322,6 @@ class MainActivity : AppCompatActivity() {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "si-LK")
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "si-LK")
-            putExtra(RecognizerIntent.EXTRA_ONLY_RETURN_LANGUAGE_PREFERENCE, false)
             putExtra(RecognizerIntent.EXTRA_PROMPT, "සිංහලෙන් හෝ ඉංග්‍රීසියෙන් කතා කරන්න...")
         }
         try {
@@ -177,7 +329,7 @@ class MainActivity : AppCompatActivity() {
         } catch (_: Exception) {
             Toast.makeText(
                 this,
-                "Speech recognition service unavailable on device (${Locale.getDefault()})",
+                "Speech recognition unavailable (${Locale.getDefault()})",
                 Toast.LENGTH_SHORT
             ).show()
         }
