@@ -68,6 +68,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        loadSavedAccountName()
 
         val prefs = getSharedPreferences("shadow_kb_prefs", Context.MODE_PRIVATE)
 
@@ -315,4 +316,48 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, "Voice input unavailable (${Locale.getDefault()})", Toast.LENGTH_SHORT).show()
         }
     }
+
+    private fun deriveNameFromEmail(email: String): String {
+        val localPart = email.substringBefore("@").trim()
+        if (localPart.isEmpty()) return email
+        return localPart
+            .replace('.', ' ')
+            .replace('_', ' ')
+            .replace('-', ' ')
+            .split(" ")
+            .filter { it.isNotBlank() }
+            .joinToString(" ") { part ->
+                part.replaceFirstChar { ch -> ch.uppercase() }
+            }
+    }
+
+    private fun saveAndShowAccountName(email: String, displayName: String? = null) {
+        val cleanName = when {
+            !displayName.isNullOrBlank() -> displayName.trim()
+            email.isNotBlank() -> deriveNameFromEmail(email)
+            else -> "Guest Account"
+        }
+        val prefs = getSharedPreferences("shadow_kb_prefs", android.content.Context.MODE_PRIVATE)
+        prefs.edit()
+            .putString("account_email", email.trim())
+            .putString("account_display_name", cleanName)
+            .apply()
+
+        findViewById<android.widget.TextView>(R.id.tv_account_name)?.text =
+            if (email.isNotBlank()) "$cleanName (${email.trim()})" else cleanName
+    }
+
+    private fun loadSavedAccountName() {
+        val prefs = getSharedPreferences("shadow_kb_prefs", android.content.Context.MODE_PRIVATE)
+        val savedName = prefs.getString("account_display_name", null)
+        val savedEmail = prefs.getString("account_email", null)
+        val tv = findViewById<android.widget.TextView>(R.id.tv_account_name) ?: return
+
+        if (!savedName.isNullOrBlank()) {
+            tv.text = if (!savedEmail.isNullOrBlank()) "$savedName ($savedEmail)" else savedName
+        } else {
+            tv.text = "Guest Account"
+        }
+    }
+
 }
