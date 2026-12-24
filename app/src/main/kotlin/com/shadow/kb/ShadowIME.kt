@@ -1,5 +1,6 @@
 package com.shadow.kb
 
+import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.inputmethodservice.InputMethodService
@@ -16,6 +17,8 @@ class ShadowIME : InputMethodService() {
 
     private var isSinhalaMode = true
     private var isShiftOn = false
+    private val singlishBuffer = StringBuilder()
+    private var lastConvertedLength = 0
 
     private val sinhalaMap = mapOf(
         "q" to "ද", "w" to "ව", "e" to "එ", "r" to "ර", "t" to "ට",
@@ -26,45 +29,69 @@ class ShadowIME : InputMethodService() {
         "n" to "න", "m" to "ම"
     )
 
-    private val quickEmojis = listOf("💔", "😔", "🥺", "🫶", "😭", "😒", "🌚", "🍼", "💋", "🥹", "🤭")
     private val keyFrames = mutableListOf<Pair<String, FrameLayout>>()
     private lateinit var btnToggle: Button
+    private lateinit var tvStatus: TextView
 
     override fun onCreateInputView(): View {
         val view = layoutInflater.inflate(R.layout.keyboard_view, null)
+        val prefs = getSharedPreferences("shadow_kb_prefs", Context.MODE_PRIVATE)
+
+        val showNumberRow = prefs.getBoolean("pref_number_row", true)
+        val singlishEnabled = prefs.getBoolean("pref_singlish_mode", true)
+        val sizePref = prefs.getString("pref_kb_size", "Normal (100%)") ?: "Normal (100%)"
+        val scale = when {
+            sizePref.contains("85%") -> 0.85f
+            sizePref.contains("120%") -> 1.2f
+            else -> 1.0f
+        }
+        val rowHeightPx = (48 * scale).toInt()
 
         btnToggle = view.findViewById(R.id.btn_si_toggle)
-        val emojiStrip = view.findViewById<LinearLayout>(R.id.emoji_strip)
+        tvStatus = view.findViewById(R.id.tv_kb_status)
+        tvStatus.text = if (singlishEnabled) "SHADOW • SINGLISH READY" else "SHADOW"
+
+        val rowNumbers = view.findViewById<LinearLayout>(R.id.row_numbers)
         val row1 = view.findViewById<LinearLayout>(R.id.row_1)
         val row2 = view.findViewById<LinearLayout>(R.id.row_2)
         val row3 = view.findViewById<LinearLayout>(R.id.row_3)
 
-        keyFrames.clear()
-        emojiStrip.removeAllViews()
+        listOf(row1, row2, row3).forEach { r ->
+            r.layoutParams = r.layoutParams.apply { height = rowHeightPx }
+        }
 
-        for (em in quickEmojis) {
-            val tvEmoji = TextView(this).apply {
-                text = em
-                textSize = 16f
-                gravity = Gravity.CENTER
-                layoutParams = LinearLayout.LayoutParams(
-                    0,
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    1f
-                )
-                setOnClickListener {
-                    currentInputConnection?.commitText(em, 1)
+        rowNumbers.removeAllViews()
+        if (showNumberRow) {
+            rowNumbers.visibility = View.VISIBLE
+            listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0").forEach { num ->
+                val b = Button(this).apply {
+                    text = num
+                    textSize = 13f
+                    setTextColor(Color.parseColor("#E6E6EC"))
+                    background = keyBgDrawable()
+                    setPadding(0, 0, 0, 0)
+                    layoutParams = LinearLayout.LayoutParams(
+                        0,
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        1f
+                    ).apply { setMargins(2, 1, 2, 1) }
+                    setOnClickListener {
+                        resetSinglishBuffer()
+                        currentInputConnection?.commitText(num, 1)
+                    }
                 }
+                rowNumbers.addView(b)
             }
-            emojiStrip.addView(tvEmoji)
+        } else {
+            rowNumbers.visibility = View.GONE
         }
 
+        keyFrames.clear()
         listOf("q", "w", "e", "r", "t", "y", "u", "i", "o", "p").forEach {
-            row1.addView(createPhotoStyleKey(it))
+            row1.addView(createPhotoStyleKey(it, singlishEnabled))
         }
-
         listOf("a", "s", "d", "f", "g", "h", "j", "k", "l").forEach {
-            row2.addView(createPhotoStyleKey(it))
+            row2.addView(createPhotoStyleKey(it, singlishEnabled))
         }
 
         val shiftBtn = createBottomActionButton("⇧", 1.25f) {
@@ -74,16 +101,22 @@ class ShadowIME : InputMethodService() {
         row3.addView(shiftBtn)
 
         listOf("z", "x", "c", "v", "b", "n", "m").forEach {
-            row3.addView(createPhotoStyleKey(it))
+            row3.addView(createPhotoStyleKey(it, singlishEnabled))
         }
 
         val delBtn = createBottomActionButton("⌫", 1.25f) {
-            currentInputConnection?.deleteSurroundingText(1, 0)
+            if (singlishBuffer.isNotEmpty()) {
+                singlishBuffer.deleteCharAt(singlishBuffer.length - 1)
+                updateSinglishText()
+            } else {
+                currentInputConnection?.deleteSurroundingText(1, 0)
+            }
         }
         row3.addView(delBtn)
 
         val toggleAction = View.OnClickListener {
             isSinhalaMode = !isSinhalaMode
+            resetSinglishBuffer()
             btnToggle.text = if (isSinhalaMode) "සිං" else "EN"
             refreshKeyLabels()
         }
@@ -91,32 +124,56 @@ class ShadowIME : InputMethodService() {
         view.findViewById<Button>(R.id.btn_globe).setOnClickListener(toggleAction)
 
         view.findViewById<Button>(R.id.btn_hide_kb).setOnClickListener {
+            resetSinglishBuffer()
             requestHideSelf(0)
         }
 
         view.findViewById<Button>(R.id.btn_123).setOnClickListener {
+            resetSinglishBuffer()
             currentInputConnection?.commitText("123", 1)
         }
 
         view.findViewById<Button>(R.id.btn_comma).setOnClickListener {
+            resetSinglishBuffer()
             currentInputConnection?.commitText(",", 1)
         }
 
         view.findViewById<Button>(R.id.btn_space).setOnClickListener {
+            resetSinglishBuffer()
             currentInputConnection?.commitText(" ", 1)
         }
 
         view.findViewById<Button>(R.id.btn_dot).setOnClickListener {
+            resetSinglishBuffer()
             currentInputConnection?.commitText(".", 1)
         }
 
         view.findViewById<Button>(R.id.btn_enter).setOnClickListener {
+            resetSinglishBuffer()
             currentInputConnection?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER))
             currentInputConnection?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER))
         }
 
         refreshKeyLabels()
         return view
+    }
+
+    private fun resetSinglishBuffer() {
+        singlishBuffer.clear()
+        lastConvertedLength = 0
+    }
+
+    private fun updateSinglishText() {
+        val ic = currentInputConnection ?: return
+        if (lastConvertedLength > 0) {
+            ic.deleteSurroundingText(lastConvertedLength, 0)
+            lastConvertedLength = 0
+        }
+        if (singlishBuffer.isNotEmpty()) {
+            val converted = SinglishConverter.convertWord(singlishBuffer.toString())
+            ic.commitText(converted, 1)
+            lastConvertedLength = converted.length
+        }
     }
 
     private fun keyBgDrawable(): GradientDrawable {
@@ -127,7 +184,7 @@ class ShadowIME : InputMethodService() {
         }
     }
 
-    private fun createPhotoStyleKey(enKey: String): FrameLayout {
+    private fun createPhotoStyleKey(enKey: String, singlishEnabled: Boolean): FrameLayout {
         val siChar = sinhalaMap[enKey] ?: enKey
 
         val frame = FrameLayout(this).apply {
@@ -138,9 +195,7 @@ class ShadowIME : InputMethodService() {
                 0,
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 1f
-            ).apply {
-                setMargins(2, 1, 2, 1)
-            }
+            ).apply { setMargins(2, 1, 2, 1) }
         }
 
         val tvMain = TextView(this).apply {
@@ -172,15 +227,20 @@ class ShadowIME : InputMethodService() {
         frame.addView(tvHint)
 
         frame.setOnClickListener {
-            val out = if (isSinhalaMode) {
-                siChar
+            if (isSinhalaMode) {
+                resetSinglishBuffer()
+                currentInputConnection?.commitText(siChar, 1)
+            } else if (singlishEnabled) {
+                singlishBuffer.append(enKey)
+                updateSinglishText()
             } else {
-                if (isShiftOn) enKey.uppercase() else enKey
+                val out = if (isShiftOn) enKey.uppercase() else enKey
+                currentInputConnection?.commitText(out, 1)
             }
-            currentInputConnection?.commitText(out, 1)
         }
 
         frame.setOnLongClickListener {
+            resetSinglishBuffer()
             currentInputConnection?.commitText(siChar, 1)
             true
         }
@@ -200,9 +260,7 @@ class ShadowIME : InputMethodService() {
                 0,
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 weight
-            ).apply {
-                setMargins(2, 1, 2, 1)
-            }
+            ).apply { setMargins(2, 1, 2, 1) }
             setOnClickListener { onClick() }
         }
     }

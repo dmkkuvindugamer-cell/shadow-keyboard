@@ -17,7 +17,7 @@
 
         <Button
             android:id="@+id/btn_si_toggle"
-            android:layout_width="42dp"
+            android:layout_width="44dp"
             android:layout_height="32dp"
             android:backgroundTint="#25252A"
             android:padding="0dp"
@@ -30,75 +30,14 @@
             android:layout_height="1dp"
             android:layout_weight="1" />
 
-        <Button
-            android:id="@+id/btn_emoji_bar"
-            android:layout_width="34dp"
-            android:layout_height="32dp"
-            android:backgroundTint="#25252A"
-            android:padding="0dp"
-            android:text="☺"
-            android:textColor="#FFFFFF"
-            android:textSize="13sp" />
-
-        <Space
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_weight="1" />
-
-        <Button
-            android:id="@+id/btn_theme_bar"
-            android:layout_width="34dp"
-            android:layout_height="32dp"
-            android:backgroundTint="#25252A"
-            android:padding="0dp"
-            android:text="☾"
-            android:textColor="#FFFFFF"
-            android:textSize="13sp" />
-
-        <Space
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_weight="1" />
-
-        <Button
-            android:id="@+id/btn_clip_bar"
-            android:layout_width="34dp"
-            android:layout_height="32dp"
-            android:backgroundTint="#25252A"
-            android:padding="0dp"
-            android:text="📋"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp" />
-
-        <Space
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_weight="1" />
-
-        <Button
-            android:id="@+id/btn_aa_bar"
-            android:layout_width="34dp"
-            android:layout_height="32dp"
-            android:backgroundTint="#25252A"
-            android:padding="0dp"
-            android:text="Aa"
-            android:textColor="#FFFFFF"
-            android:textSize="11sp" />
-
-        <Space
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_weight="1" />
-
-        <Button
-            android:id="@+id/btn_resize_bar"
-            android:layout_width="34dp"
-            android:layout_height="32dp"
-            android:backgroundTint="#25252A"
-            android:padding="0dp"
-            android:text="◫"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp" />
+        <TextView
+            android:id="@+id/tv_kb_status"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="SHADOW"
+            android:textColor="#00FFFF"
+            android:textSize="10sp"
+            android:textStyle="bold" />
 
         <Space
             android:layout_width="0dp"
@@ -107,7 +46,7 @@
 
         <Button
             android:id="@+id/btn_hide_kb"
-            android:layout_width="34dp"
+            android:layout_width="36dp"
             android:layout_height="32dp"
             android:backgroundTint="#25252A"
             android:padding="0dp"
@@ -116,13 +55,12 @@
             android:textSize="14sp" />
     </LinearLayout>
 
-    <!-- Quick Emoji Strip -->
+    <!-- Optional Number Row (1-0) -->
     <LinearLayout
-        android:id="@+id/emoji_strip"
+        android:id="@+id/row_numbers"
         android:layout_width="match_parent"
-        android:layout_height="32dp"
+        android:layout_height="36dp"
         android:layout_marginTop="2dp"
-        android:gravity="center"
         android:orientation="horizontal" />
 
     <!-- Row 1: q - p -->
@@ -153,7 +91,7 @@
     <!-- Bottom Row: 123, Globe, Comma, Shadow Space, Dot, Enter -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="48dp"
+        android:layout_height="46dp"
         android:layout_marginTop="4dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
