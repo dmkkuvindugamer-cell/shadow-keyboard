@@ -14,15 +14,21 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: android-actions/setup-android@v3
-      - name: Create Gradle Wrapper if missing
+        with:
+          cmdline-tools-version: '12.0'
+          accept-android-sdk-licenses: true
+      - name: Accept all SDK licenses non-interactively
         run: |
-          if [ ! -f ./gradlew ]; then
-            gradle wrapper --gradle-version 8.7 || true
-          fi
+          yes | sdkmanager --licenses > /dev/null || true
+      - name: Setup Gradle Wrapper
+        uses: gradle/actions/setup-gradle@v4
       - name: Build Debug APK
         run: |
+          if [ ! -f ./gradlew ]; then
+            gradle wrapper --gradle-version 8.7
+          fi
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: Shadow-Keyboard-Debug-APK
