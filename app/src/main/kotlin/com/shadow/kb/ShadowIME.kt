@@ -22,6 +22,8 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -43,7 +45,7 @@ class ShadowIME : InputMethodService() {
     private val calcInput = StringBuilder()
 
     private var keyBgHex = "#252529"
-    private var hintColorHex = "#C8C8D2"
+    private var hintColorHex = "#00FFFF"
     private var borderColorHex = "#A020F0"
     private var borderWidthPx = 0
     private var cornerRadiusPx = 14f
@@ -62,16 +64,85 @@ class ShadowIME : InputMethodService() {
         "n" to "න", "m" to "ම"
     )
 
-    private val allEmojis = listOf(
-        "💔", "😔", "🥺", "🫶", "😭", "😒", "🌚", "🍼", "💋", "🥹", "🤭",
-        "😀", "😁", "😂", "🤣", "😃", "😄", "😅", "😆", "😉", "😊", "😋", "😎",
-        "😍", "🥰", "😘", "😗", "😙", "😚", "🙂", "🤗", "🤩", "🤔", "🤨", "😐",
-        "😑", "😶", "🙄", "😏", "😣", "😥", "😮", "🤐", "😯", "😪", "😫", "🥱",
-        "😴", "😌", "😛", "😜", "😝", "🤤", "😓", "😕", "🙃", "🤑", "😲", "☹",
-        "🙁", "😖", "😞", "😟", "😤", "😢", "😦", "😧", "😨", "😩", "🤯", "😬",
-        "😰", "😱", "🥵", "🥶", "😳", "🤪", "😵", "🥴", "❤️", "🧡", "💛", "💚",
-        "💙", "💜", "🖤", "🤍", "🤎", "❤️‍🔥", "💕", "💞", "💓", "💗", "💖", "💘",
-        "💝", "👍", "👎", "👏", "🙌", "🤝", "🙏", "💪", "🔥", "✨", "🎉", "🎊"
+    private val facesEmojis = listOf(
+        "😀", "😃", "😄", "😁", "😆", "😅", "😂", "🤣", "🥲", "🥹", "☺️", "😊",
+        "😇", "🙂", "🙃", "😉", "😌", "😍", "🥰", "😘", "😗", "😙", "😚", "😋",
+        "😛", "😝", "😜", "🤪", "🤨", "🧐", "🤓", "😎", "🥸", "🤩", "🥳", "😏",
+        "😒", "😞", "😔", "😟", "😕", "🙁", "☹️", "😣", "😖", "😫", "😩", "🥺",
+        "😢", "😭", "😮‍💨", "😤", "😠", "😡", "🤬", "🤯", "😳", "🥵", "🥶", "😱",
+        "😨", "😰", "😥", "😓", "🫣", "🫡", "🤔", "🫢", "🤭", "🤫", "🤥", "😶",
+        "😶‍🌫️", "😐", "😑", "😬", "🫨", "🫠", "🙄", "😯", "😦", "😧", "😮", "😲",
+        "🥱", "😴", "🤤", "😪", "😵", "😵‍💫", "🫥", "🤐", "🥴", "🤢", "🤮", "🤧",
+        "😷", "🤒", "🤕", "🤑", "🤠", "😈", "👿", "👹", "👺", "🤡", "💩", "👻",
+        "💀", "☠️", "👽", "👾", "🤖", "🎃", "😺", "😸", "😹", "😻", "😼", "😽"
+    )
+
+    private val peopleHandsEmojis = listOf(
+        "👋", "🤚", "🖐", "✋", "🖖", "👌", "🤌", "🤏", "✌️", "🤞", "🫰", "🤟",
+        "🤘", "🤙", "🫵", "🫱", "🫲", "🫸", "🫷", "🫳", "🫴", "👈", "👉", "👆",
+        "🖕", "👇", "☝️", "👍", "👎", "✊", "👊", "🤛", "🤜", "👏", "🫶", "🙌",
+        "👐", "🤲", "🤝", "🙏", "✍️", "💅", "🤳", "💪", "🦵", "🦶", "👂", "👃",
+        "👄", "🫦", "💋", "👶", "👧", "🧒", "👦", "👩", "🧑", "👨", "👵", "🧓",
+        "👴", "👮", "👷", "💂", "🕵️", "👩‍⚕️", "👨‍⚕️", "👩‍🎓", "👨‍🎓", "👩‍🏫", "👨‍🏫", "👩‍💻",
+        "👨‍💻", "👰", "🤵", "👸", "🤴", "🦸", "🦹", "🎅", "🧙", "🧝", "🧛", "🧟",
+        "🧞", "🧜", "🧚", "👼", "🤰", "💃", "🕺", "👭", "👬", "👫", "🫂", "🧳",
+        "👓", "🕶", "👔", "👕", "👖", "👗", "👘", "🥻", "🩴", "🩱", "👙", "👜",
+        "🎒", "👟", "👠", "👢", "👑", "👒", "🎩", "🎓", "🧢", "💍", "💼", "👋🏻",
+        "👋🏼", "👋🏽", "👋🏾", "👋🏿", "👍🏻", "👍🏼", "👍🏽", "👍🏾", "👍🏿", "🙏🏻", "🙏🏼", "🙏🏽"
+    )
+
+    private val natureFoodEmojis = listOf(
+        "🐶", "🐱", "🐭", "🐹", "🐰", "🦊", "🐻", "🐼", "🐨", "🐯", "🦁", "🐮",
+        "🐷", "🐸", "🐵", "🐔", "🐧", "🐦", "🐤", "🦆", "🦅", "🦉", "🦇", "🐺",
+        "🐴", "🦄", "🐝", "🐛", "🦋", "🐌", "🐞", "🐢", "🐍", "🦖", "🐙", "🦑",
+        "🦐", "🦞", "🦀", "🐡", "🐠", "🐟", "🐬", "🐳", "🦈", "🐊", "🐅", "🐆",
+        "🦓", "🦍", "🐘", "🦛", "🦏", "🐪", "🦒", "🦘", "🐕", "🐈", "🐓", "🦚",
+        "🦜", "🦢", "🦩", "🕊", "🐇", "🦝", "🦔", "🐾", "🐉", "🌵", "🎄", "🌲",
+        "🌳", "🌴", "🌱", "🌿", "☘️", "🍀", "🍃", "🍂", "🍁", "🍄", "🐚", "🌾",
+        "💐", "🌷", "🪷", "🌹", "🌺", "🌸", "🌼", "🌻", "🌞", "🌕", "🌙", "🌎",
+        "🌟", "✨", "⚡️", "💥", "🔥", "🌈", "☀️", "⛅️", "☁️", "🌧", "❄️", "🌊",
+        "🍏", "🍎", "🍐", "🍊", "🍋", "🍌", "🍉", "🍇", "🍓", "🫐", "🍒", "🍑",
+        "🥭", "🍍", "🥥", "🥝", "🍅", "🍆", "🥑", "🥦", "🌽", "🥕", "🧄", "🧅",
+        "🥔", "🥐", "🍞", "🧀", "🥚", "🍳", "🥞", "🥓", "🥩", "🍗", "🍔", "🍟",
+        "🍕", "🥪", "🌮", "🌯", "🥗", "🍝", "🍜", "🍲", "🍛", "🍣", "🍱", "🥟",
+        "🍙", "🍚", "🍨", "🍦", "🥧", "🧁", "🍰", "🎂", "🍭", "🍬", "🍫", "🍿",
+        "🍩", "🍪", "🍯", "🥛", "☕️", "🍵", "🧃", "🥤", "🧋", "🍺", "🍻", "🥂"
+    )
+
+    private val sportsObjectsSymbolsEmojis = listOf(
+        "⚽️", "🏀", "🏈", "⚾️", "🥎", "🎾", "🏐", "🏉", "🎱", "🏓", "🏸", "🏏",
+        "⛳️", "🪁", "🏹", "🎣", "🥊", "🛹", "🏆", "🥇", "🥈", "🥉", "🏅", "🎫",
+        "🎪", "🎭", "🎨", "🎬", "🎤", "🎧", "🎼", "🎹", "🥁", "🎷", "🎺", "🎸",
+        "🎻", "🎲", "🎯", "🎳", "🎮", "🎰", "🧩", "🚗", "🚕", "🚌", "🚎", "🏎",
+        "🚓", "🚑", "🚒", "🚚", "🚲", "🛵", "🏍", "🚨", "✈️", "🚀", "🛸", "🚁",
+        "⛵️", "🚤", "🛳", "🚢", "⚓️", "🎡", "🎢", "🏰", "🏔", "🏝", "🌋", "⛺️",
+        "🏠", "🏥", "🏦", "🏨", "🏫", "⛪️", "🕌", "🕍", "🛕", "🌇", "🌃", "🌉",
+        "⌚️", "📱", "💻", "⌨️", "🖥", "📷", "📸", "📺", "📻", "🎙", "⏰", "🔋",
+        "🔌", "💡", "🔦", "🕯", "💸", "💵", "💰", "💳", "💎", "⚖️", "🔧", "🔨",
+        "⚙️", "🧲", "💣", "🔪", "🗡", "⚔️", "🛡", "🔮", "📿", "💊", "💉", "🩺",
+        "🧹", "🔑", "🗝", "🚪", "🛋", "🛏", "🧸", "🎁", "🎈", "🎀", "🎊", "🎉",
+        "✉️", "📧", "📦", "📜", "📄", "📊", "📅", "🗑", "📋", "📁", "📰", "📓",
+        "📚", "📖", "🔖", "📎", "📐", "📏", "🧮", "📌", "📍", "✂️", "🖊", "✏️",
+        "🔍", "🔒", "🔓", "❤️", "🩷", "🧡", "💛", "💚", "💙", "🩵", "💜", "🖤",
+        "🩶", "🤍", "🤎", "❤️‍🔥", "💔", "❣️", "💕", "💞", "💓", "💗", "💖", "💘",
+        "💝", "💟", "☮️", "✝️", "☪️", "🕉", "☸️", "✡️", "☯️", "♈️", "♉️", "♊️",
+        "♋️", "♌️", "♍️", "♎️", "♏️", "♐️", "♑️", "♒️", "♓️", "❌", "⭕️", "🛑",
+        "🚫", "💯", "💢", "♨️", "❗️", "❓", "‼️", "⁉️", "⚠️", "♻️", "✅", "❇️",
+        "🌐", "💤", "📶", "ℹ️", "🆗", "🆙", "🆒", "🆕", "🆓", "1️⃣", "2️⃣", "3️⃣",
+        "#️⃣", "*️⃣", "▶️", "⏸", "⏹", "⏭", "⏮", "⏩", "⏪", "◀️", "➡️", "⬅️",
+        "⬆️", "⬇️", "🔀", "🔁", "🔄", "🎵", "🎶", "➕", "➖", "➗", "✖️", "♾",
+        "™️", "©️", "®️", "✔️", "☑️", "🔴", "🟠", "🟡", "🟢", "🔵", "🟣", "⚫️",
+        "⚪️", "🟤", "🔺", "🔻", "🔶", "🔷", "🔳", "🔲", "▪️", "▫️", "🟥", "🟦",
+        "🔔", "📣", "💬", "💭", "♠️", "♣️", "♥️", "♦️", "🃏", "🎴", "🀄️", "🕐"
+    )
+
+    private val flagEmojis = listOf(
+        "🇱🇰", "🇮🇳", "🇺🇸", "🇬🇧", "🇨🇦", "🇦🇺", "🇯🇵", "🇰🇷", "🇩🇪", "🇫🇷", "🇮🇹", "🇪🇸",
+        "🇧🇷", "🇦🇪", "🇸🇦", "🇶🇦", "🇸🇬", "🇲🇾", "🇹🇭", "🇳🇿", "🇨🇭", "🇸🇪", "🇳🇴", "🇳🇱",
+        "🇧🇪", "🇵🇹", "🇬🇷", "🇹🇷", "🇪🇬", "🇿🇦", "🇳🇬", "🇰🇪", "🇲🇽", "🇦🇷", "🇨🇱", "🇨🇴",
+        "🇵🇪", "🇮🇩", "🇵🇭", "🇻🇳", "🇵🇰", "🇧🇩", "🇳🇵", "🇲🇻", "🇷🇺", "🇺🇦", "🇵🇱", "🇦🇹",
+        "🇩🇰", "🇫🇮", "🇮🇪", "🇮🇱", "🇯🇴", "🇰🇼", "🇴🇲", "🇧🇭", "🇱🇧", "🇲🇦", "🇹🇳", "🇩🇿",
+        "🏳️", "🏴", "🏁", "🚩", "🏳️‍🌈", "🏳️‍⚧️", "🏴‍☠️", "🇺🇳", "🇪🇺"
     )
 
     private val numSymbolRow1 = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0")
@@ -87,6 +158,18 @@ class ShadowIME : InputMethodService() {
     private lateinit var btnSiToggle: Button
     private lateinit var btn123: Button
     private lateinit var tvStatus: TextView
+
+    private fun loadFlaticonDrawables(): List<Pair<Int, String>> {
+        val allPool = facesEmojis + peopleHandsEmojis + natureFoodEmojis + sportsObjectsSymbolsEmojis
+        val items = mutableListOf<Pair<Int, String>>()
+        for (idx in 1..80) {
+            val id = resources.getIdentifier("ic_emoji_$idx", "drawable", packageName)
+            if (id != 0) {
+                items.add(id to allPool[(idx - 1) % allPool.size])
+            }
+        }
+        return items
+    }
 
     override fun onCreateInputView(): View {
         val view = layoutInflater.inflate(R.layout.keyboard_view, null)
@@ -147,11 +230,35 @@ class ShadowIME : InputMethodService() {
         }
 
         val rootLinear = view as LinearLayout
-        val emojiScroll = ScrollView(this).apply {
+        val emojiContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             visibility = View.GONE
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                (128 * heightPct / 100f).toInt()
+                (156 * heightPct / 100f).toInt()
+            )
+        }
+
+        val categoryTabScroll = HorizontalScrollView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                32
+            )
+        }
+        val categoryTabBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        }
+        categoryTabScroll.addView(categoryTabBar)
+
+        val emojiScroll = ScrollView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                0,
+                1f
             )
         }
         val emojiGrid = LinearLayout(this).apply {
@@ -163,33 +270,118 @@ class ShadowIME : InputMethodService() {
         }
         emojiScroll.addView(emojiGrid)
 
-        allEmojis.chunked(11).forEach { chunk ->
-            val rView = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    34
-                )
-            }
-            chunk.forEach { em ->
-                val tvE = TextView(this).apply {
-                    text = em
-                    textSize = 16f
-                    gravity = Gravity.CENTER
-                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
-                    setOnClickListener {
-                        feedbackTap()
-                        currentInputConnection?.commitText(em, 1)
+        emojiContainer.addView(categoryTabScroll)
+        emojiContainer.addView(emojiScroll)
+
+        val flaticonItems = loadFlaticonDrawables()
+
+        fun populateEmojiGrid(categoryKey: String) {
+            emojiGrid.removeAllViews()
+            if (categoryKey == "ICONS" && flaticonItems.isNotEmpty()) {
+                flaticonItems.chunked(8).forEach { chunk ->
+                    val rView = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        layoutParams = LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            40
+                        )
                     }
+                    chunk.forEach { (resId, fallbackChar) ->
+                        val iv = ImageView(this).apply {
+                            setImageResource(resId)
+                            scaleType = ImageView.ScaleType.FIT_CENTER
+                            setPadding(6, 4, 6, 4)
+                            layoutParams = LinearLayout.LayoutParams(
+                                0,
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                1f
+                            )
+                            setOnClickListener {
+                                feedbackTap()
+                                currentInputConnection?.commitText(fallbackChar, 1)
+                            }
+                        }
+                        rView.addView(iv)
+                    }
+                    emojiGrid.addView(rView)
                 }
-                rView.addView(tvE)
+                return
             }
-            emojiGrid.addView(rView)
+
+            val listToShow = when (categoryKey) {
+                "FACES" -> facesEmojis
+                "PEOPLE" -> peopleHandsEmojis
+                "NATURE_FOOD" -> natureFoodEmojis
+                "OBJECTS_SYM" -> sportsObjectsSymbolsEmojis
+                "FLAGS" -> flagEmojis
+                else -> facesEmojis + peopleHandsEmojis + natureFoodEmojis + sportsObjectsSymbolsEmojis + flagEmojis
+            }
+
+            listToShow.chunked(10).forEach { chunk ->
+                val rView = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        36
+                    )
+                }
+                chunk.forEach { em ->
+                    val tvE = TextView(this).apply {
+                        text = em
+                        textSize = 17f
+                        gravity = Gravity.CENTER
+                        layoutParams = LinearLayout.LayoutParams(
+                            0,
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            1f
+                        )
+                        setOnClickListener {
+                            feedbackTap()
+                            currentInputConnection?.commitText(em, 1)
+                        }
+                    }
+                    rView.addView(tvE)
+                }
+                emojiGrid.addView(rView)
+            }
         }
+
+        val categories = mutableListOf(
+            "ALL" to "All",
+            "FACES" to "😀 Faces",
+            "PEOPLE" to "👋 People",
+            "NATURE_FOOD" to "🐶🍔 Nature/Food",
+            "OBJECTS_SYM" to "⚽️💖 Symbols",
+            "FLAGS" to "🏳️ Flags"
+        )
+        if (flaticonItems.isNotEmpty()) {
+            categories.add(1, "ICONS" to "🎨 Icons")
+        }
+
+        categories.forEach { (key, label) ->
+            val tabBtn = Button(this).apply {
+                text = label
+                textSize = 10f
+                setTextColor(Color.parseColor("#FFFFFF"))
+                setBackgroundColor(0xFF25252A.toInt())
+                setPadding(12, 0, 12, 0)
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                ).apply { setMargins(2, 1, 2, 1) }
+                setOnClickListener {
+                    feedbackTap()
+                    populateEmojiGrid(key)
+                }
+            }
+            categoryTabBar.addView(tabBtn)
+        }
+
+        populateEmojiGrid(if (flaticonItems.isNotEmpty()) "ICONS" else "ALL")
 
         val idxRow1 = rootLinear.indexOfChild(row1)
         if (idxRow1 >= 0) {
-            rootLinear.addView(emojiScroll, idxRow1)
+            rootLinear.addView(emojiContainer, idxRow1)
         }
 
         fun updateModeButtonsVisual() {
@@ -275,7 +467,7 @@ class ShadowIME : InputMethodService() {
         fun closeEmojiIfOpen() {
             if (isEmojiPickerOpen) {
                 isEmojiPickerOpen = false
-                emojiScroll.visibility = View.GONE
+                emojiContainer.visibility = View.GONE
                 row1.visibility = View.VISIBLE
                 row2.visibility = View.VISIBLE
                 row3.visibility = View.VISIBLE
@@ -283,7 +475,6 @@ class ShadowIME : InputMethodService() {
             }
         }
 
-        // Tap EN -> switch strictly to English typing
         btnEnMode.setOnClickListener {
             feedbackTap()
             isSymbolsLayer = false
@@ -296,7 +487,6 @@ class ShadowIME : InputMethodService() {
             rebuildKeys()
         }
 
-        // Tap සිං -> switch strictly to Sinhala typing
         btnSiToggle.setOnClickListener {
             feedbackTap()
             isSymbolsLayer = false
@@ -309,7 +499,6 @@ class ShadowIME : InputMethodService() {
             rebuildKeys()
         }
 
-        // Globe toggles between සිං and EN
         view.findViewById<Button>(R.id.btn_globe).setOnClickListener {
             feedbackTap()
             isSymbolsLayer = false
@@ -346,7 +535,7 @@ class ShadowIME : InputMethodService() {
         tvStatus.setOnClickListener {
             feedbackTap()
             isEmojiPickerOpen = !isEmojiPickerOpen
-            emojiScroll.visibility = if (isEmojiPickerOpen) View.VISIBLE else View.GONE
+            emojiContainer.visibility = if (isEmojiPickerOpen) View.VISIBLE else View.GONE
             listOf(rowNumbers, row1, row2, row3).forEach { r ->
                 if (r != rowNumbers || showNumberRow) {
                     r.visibility = if (isEmojiPickerOpen) View.GONE else View.VISIBLE
@@ -629,7 +818,6 @@ class ShadowIME : InputMethodService() {
         }
     }
 
-    // Matches photo layout: English letter centered, Sinhala character in top-right corner
     private fun createPhotoStyleKey(enKey: String): FrameLayout {
         val siChar = sinhalaMap[enKey] ?: enKey
 
@@ -718,7 +906,6 @@ class ShadowIME : InputMethodService() {
             }
         }
 
-        // Tap සිං -> types Sinhala character; Tap EN -> types English character
         frame.setOnClickListener {
             feedbackTap()
             if (isSinhalaMode) {
@@ -761,7 +948,6 @@ class ShadowIME : InputMethodService() {
         }
     }
 
-    // Keep English key centered and Sinhala character in top-right corner as in the photo
     private fun refreshKeyLabels() {
         for ((enKey, frame) in keyFrames) {
             val tvMain = frame.findViewWithTag<TextView>("main")
