@@ -214,8 +214,6 @@ class ShadowIME : InputMethodService() {
         tvStatus = view.findViewById(R.id.tv_kb_status)
         tvStatus.setTextColor(Color.parseColor(hintColorHex))
 
-        val calcPanel = view.findViewById<LinearLayout>(R.id.panel_calculator)
-        val notePanel = view.findViewById<LinearLayout>(R.id.panel_notepad)
         val tvCalcExpr = view.findViewById<TextView>(R.id.tv_calc_expr)
         val etNote = view.findViewById<EditText>(R.id.et_quick_note)
         etNote.setText(prefs.getString("saved_quick_note", ""))
@@ -680,24 +678,17 @@ class ShadowIME : InputMethodService() {
         }
 
             prefs.edit().putString("pref_language_selection", "English").putString("pref_kb_lang", "English").apply()
-            syncTopLanguageButtons()
         }
 
-        syncTopLanguageButtons()
         }
 
             prefs.edit().putString("pref_language_selection", "English").putString("pref_kb_lang", "English").apply()
-            syncTopLanguageButtons()
         }
 
 
         }
 
 
-        view.findViewById<Button>(R.id.btn_emoji_heart)?.setOnClickListener { insertTextNow("❤️") }
-        view.findViewById<Button>(R.id.btn_emoji_haha)?.setOnClickListener { insertTextNow("😂") }
-        view.findViewById<Button>(R.id.btn_emoji_love)?.setOnClickListener { insertTextNow("😍") }
-        view.findViewById<Button>(R.id.btn_emoji_fire)?.setOnClickListener { insertTextNow("🔥") }
 
 
         }
@@ -709,7 +700,6 @@ class ShadowIME : InputMethodService() {
                 else -> btnSiToggle.performClick()
             }
             btnTbLang.text = "🌐 $next ▾"
-            syncTopLanguageButtons()
         }
 
         }
@@ -717,61 +707,19 @@ class ShadowIME : InputMethodService() {
             startActivity(intent)
         }
 
-        syncTopLanguageButtons()
-
-        
-        val kbPrefs = getSharedPreferences("shadow_kb_prefs", android.content.Context.MODE_PRIVATE)
-        applyDynamicKeyboardHeight(view)
-        val btnTopSi = view.findViewById<Button>(R.id.btn_top_select_si)
-        val btnTopEn = view.findViewById<Button>(R.id.btn_top_select_en)
-        val btnTbMenu = view.findViewById<Button>(R.id.btn_tb_menu)
-        val btnTbEmoji = view.findViewById<Button>(R.id.btn_tb_emoji)
-        val btnTbGif = view.findViewById<Button>(R.id.btn_tb_gif)
-        val btnTbCopy = view.findViewById<Button>(R.id.btn_tb_copy)
-        val btnTbLang = view.findViewById<Button>(R.id.btn_tb_lang)
-        val btnTbAi = view.findViewById<Button>(R.id.btn_tb_ai)
-        val btnTbSettings = view.findViewById<Button>(R.id.btn_tb_settings)
-        val emojiStrip = view.findViewById<android.view.View>(R.id.quick_emoji_strip)
-        val calcPanel = view.findViewById<android.view.View>(R.id.panel_calculator)
-        val notePanel = view.findViewById<android.view.View>(R.id.panel_notepad)
-
-        fun syncTopLanguageButtons() {
-            if (isSinhalaMode) {
-                btnTopSi?.setBackgroundColor(0xFF8B151B.toInt())
-                btnTopSi?.setTextColor(0xFFFFFFFF.toInt())
-                btnTopEn?.setBackgroundColor(0xFF1A0A0D.toInt())
-                btnTopEn?.setTextColor(0xFFFF7A7A.toInt())
-            } else {
-                btnTopEn?.setBackgroundColor(0xFF8B151B.toInt())
-                btnTopEn?.setTextColor(0xFFFFFFFF.toInt())
-                btnTopSi?.setBackgroundColor(0xFF1A0A0D.toInt())
-                btnTopSi?.setTextColor(0xFFFF7A7A.toInt())
-            }
         }
 
-        btnTopSi?.setOnClickListener {
-            if (!isSinhalaMode) {
-                btnSiToggle.performClick()
-            }
-            kbPrefs.edit().putString("pref_language_selection", "Sinhala").putString("pref_kb_lang", "Sinhala").apply()
-            syncTopLanguageButtons()
-        }
-
-        btnTopEn?.setOnClickListener {
             if (isSinhalaMode) {
                 btnEnMode.performClick()
             }
             kbPrefs.edit().putString("pref_language_selection", "English").putString("pref_kb_lang", "English").apply()
-            syncTopLanguageButtons()
         }
 
-        btnTbMenu?.setOnClickListener {
             val showCalc = calcPanel?.visibility != android.view.View.VISIBLE
             calcPanel?.visibility = if (showCalc) android.view.View.VISIBLE else android.view.View.GONE
             notePanel?.visibility = android.view.View.GONE
         }
 
-        btnTbEmoji?.setOnClickListener {
             val strip = emojiStrip ?: return@setOnClickListener
             strip.visibility = if (strip.visibility == android.view.View.VISIBLE) {
                 android.view.View.GONE
@@ -780,18 +728,11 @@ class ShadowIME : InputMethodService() {
             }
         }
 
-        fun insertTextNow(txtVal: String) {
             currentInputConnection?.commitText(txtVal, 1)
         }
 
-        view.findViewById<Button>(R.id.btn_emoji_heart)?.setOnClickListener { insertTextNow("❤️") }
-        view.findViewById<Button>(R.id.btn_emoji_haha)?.setOnClickListener { insertTextNow("😂") }
-        view.findViewById<Button>(R.id.btn_emoji_love)?.setOnClickListener { insertTextNow("😍") }
-        view.findViewById<Button>(R.id.btn_emoji_fire)?.setOnClickListener { insertTextNow("🔥") }
 
-        btnTbGif?.setOnClickListener { insertTextNow("✨🔥") }
 
-        btnTbCopy?.setOnClickListener {
             val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
             val clipTxt = cm?.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()
             if (!clipTxt.isNullOrEmpty()) {
@@ -802,7 +743,6 @@ class ShadowIME : InputMethodService() {
             }
         }
 
-        btnTbLang?.setOnClickListener {
             val current = kbPrefs.getString("pref_language_selection", "English + සිංහල (Both)") ?: "English + සිංහල (Both)"
             val next = when (current) {
                 "English" -> "සිංහල"
@@ -816,10 +756,8 @@ class ShadowIME : InputMethodService() {
                 else -> btnSiToggle.performClick()
             }
             btnTbLang.text = "🌐 $next ▾"
-            syncTopLanguageButtons()
         }
 
-        btnTbAi?.setOnClickListener {
             val ic = currentInputConnection ?: return@setOnClickListener
             val before = ic.getTextBeforeCursor(120, 0)?.toString().orEmpty()
             if (before.isNotBlank()) {
@@ -831,14 +769,12 @@ class ShadowIME : InputMethodService() {
             }
         }
 
-        btnTbSettings?.setOnClickListener {
             val intent = android.content.Intent(this, MainActivity::class.java).apply {
                 addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             startActivity(intent)
         }
 
-        syncTopLanguageButtons()
 
         return view
     }
@@ -1267,8 +1203,8 @@ class ShadowIME : InputMethodService() {
             setColor(android.graphics.Color.parseColor(adjustedBg))
             cornerRadius = radiusPx
             setStroke(strokePx, android.graphics.Color.parseColor(adjustedBorder))
-        }
-    }
+        
+    
 
 
     // --- Shadow Keyboard Super Advanced Features & Helpers ---
@@ -1295,7 +1231,7 @@ class ShadowIME : InputMethodService() {
             "incognito_mode" to incognito,
             "gif_sticker_panel" to prefs.getBoolean("pref_gif_sticker_panel", true)
         )
-    }
+    
 
     private fun suggestEmojiForWord(word: String): String {
         val w = word.trim().lowercase()
@@ -1309,8 +1245,8 @@ class ShadowIME : InputMethodService() {
             w.contains("cat") || w.contains("pusek") -> "🐱"
             w.contains("music") || w.contains("song") -> "🎵"
             else -> "✨"
-        }
-    }
+        
+    
 
     private fun mixTwoEmojis(first: String, second: String): String {
         val a = first.trim()
@@ -1318,7 +1254,7 @@ class ShadowIME : InputMethodService() {
         if (a.isEmpty()) return b
         if (b.isEmpty()) return a
         return "$a$b"
-    }
+    
 
     private fun applyFancyFontStyle(text: String, style: String): String {
         return when (style) {
@@ -1326,13 +1262,13 @@ class ShadowIME : InputMethodService() {
             "Stars" -> "✦ $text ✦"
             "Sparkles" -> "✨ $text ✨"
             else -> text
-        }
-    }
+        
+    
 
     private fun fixBasicGrammar(text: String): String {
         val trimmed = text.trim().replace(Regex("\\s+"), " ")
         if (trimmed.isEmpty()) return ""
-        val capitalized = trimmed.replaceFirstChar { it.uppercase() }
+        val capitalized = trimmed.replaceFirstChar { it.uppercase() 
         return if (capitalized.last() in listOf('.', '!', '?')) capitalized else "$capitalized."
     
 
@@ -1382,4 +1318,3 @@ class ShadowIME : InputMethodService() {
         scaleRow(R.id.row_bottom, 54)
         rootView.requestLayout()
     
-
