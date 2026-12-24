@@ -30,6 +30,13 @@ import android.widget.RadioGroup
 import android.widget.TextView
 import android.widget.Toast
 
+data class ShadowRuntimeConfig(
+    val themeId: String = "shadow_obsidian",
+    val rgbMode: String = "neon_red",
+    val gamingMode: Boolean = false,
+    val incognitoMode: Boolean = false
+)
+
 class ShadowIME : InputMethodService() {
 
     private val shadowPrefSyncReceiver = object : android.content.BroadcastReceiver() {
@@ -48,12 +55,9 @@ class ShadowIME : InputMethodService() {
             when (lang) {
                 "සිංහල" -> if (::btnSiToggle.isInitialized) btnSiToggle.performClick()
                 "English" -> if (::btnEnMode.isInitialized) btnEnMode.performClick()
-            }
-            if (::tvStatus.isInitialized) {
+                val cfg = loadShadowRuntimeConfig()
                 val tag = if (cfg.gamingMode) " [GAMING]" else if (cfg.incognitoMode) " [INCOGNITO]" else ""
                 tvStatus.text = "${cfg.themeId} • ${cfg.rgbMode}$tag"
-            }
-            rebuildKeys()
         } catch (_: Exception) {
         }
     }
@@ -113,12 +117,17 @@ class ShadowIME : InputMethodService() {
         super.onDestroy()
     }
 
-    private fun loadShadowRuntimeConfig() {
-        super.onCreate()
-        kbPrefs = getSharedPreferences("shadow_kb_prefs", Context.MODE_PRIVATE)
-        val savedLang = kbPrefs.getString("pref_language_selection", "English + සිංහල (Both)")
-            ?: "English + සිංහල (Both)"
-        isSinhalaMode = savedLang != "English"
+    private fun loadShadowRuntimeConfig(): ShadowRuntimeConfig {
+        return try {
+            ShadowRuntimeConfig(
+                themeId = kbPrefs.getString("pref_theme_id", "shadow_obsidian") ?: "shadow_obsidian",
+                rgbMode = kbPrefs.getString("pref_rgb_mode", "neon_red") ?: "neon_red",
+                gamingMode = kbPrefs.getBoolean("pref_gaming_mode", false),
+                incognitoMode = kbPrefs.getBoolean("pref_incognito_mode", false)
+            )
+        } catch (_: Exception) {
+            ShadowRuntimeConfig()
+        }
     }
 
     override fun onCreateInputView(): View {
@@ -977,4 +986,5 @@ class ShadowIME : InputMethodService() {
         } catch (_: Exception) {
         }
     }
+}
 }
