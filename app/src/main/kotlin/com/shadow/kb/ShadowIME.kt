@@ -402,6 +402,10 @@ class ShadowIME : InputMethodService() {
                 quickEn?.setBackgroundColor(inactiveBg)
                 quickEn?.setTextColor(inactiveFg)
                 tvStatus.text = if (activeBatterySaver) "සිංහල • ECO" else "සිංහල"
+                rootLinear.findViewById<android.widget.Button>(R.id.btn_top_select_si)?.setBackgroundColor(0xFF8B151B.toInt())
+                rootLinear.findViewById<android.widget.Button>(R.id.btn_top_select_si)?.setTextColor(0xFFFFFFFF.toInt())
+                rootLinear.findViewById<android.widget.Button>(R.id.btn_top_select_en)?.setBackgroundColor(0xFF1A0A0D.toInt())
+                rootLinear.findViewById<android.widget.Button>(R.id.btn_top_select_en)?.setTextColor(0xFFFF7A7A.toInt())
             } else {
                 btnEnMode.setBackgroundColor(activeBg)
                 btnEnMode.setTextColor(activeFg)
@@ -412,6 +416,10 @@ class ShadowIME : InputMethodService() {
                 quickSi?.setBackgroundColor(inactiveBg)
                 quickSi?.setTextColor(inactiveFg)
                 tvStatus.text = if (activeBatterySaver) "ENGLISH • ECO" else "ENGLISH"
+                rootLinear.findViewById<android.widget.Button>(R.id.btn_top_select_en)?.setBackgroundColor(0xFF8B151B.toInt())
+                rootLinear.findViewById<android.widget.Button>(R.id.btn_top_select_en)?.setTextColor(0xFFFFFFFF.toInt())
+                rootLinear.findViewById<android.widget.Button>(R.id.btn_top_select_si)?.setBackgroundColor(0xFF1A0A0D.toInt())
+                rootLinear.findViewById<android.widget.Button>(R.id.btn_top_select_si)?.setTextColor(0xFFFF7A7A.toInt())
             }
         }
 
@@ -669,6 +677,43 @@ class ShadowIME : InputMethodService() {
 
         updateModeButtonsVisual()
         rebuildKeys()
+        
+        applyDynamicKeyboardHeight(view)
+        val btnTopSi = view.findViewById<Button>(R.id.btn_top_select_si)
+        val btnTopEn = view.findViewById<Button>(R.id.btn_top_select_en)
+
+        fun syncTopLanguageButtons() {
+            if (isSinhalaMode) {
+                btnTopSi?.setBackgroundColor(0xFF8B151B.toInt())
+                btnTopSi?.setTextColor(0xFFFFFFFF.toInt())
+                btnTopEn?.setBackgroundColor(0xFF1A0A0D.toInt())
+                btnTopEn?.setTextColor(0xFFFF7A7A.toInt())
+            } else {
+                btnTopEn?.setBackgroundColor(0xFF8B151B.toInt())
+                btnTopEn?.setTextColor(0xFFFFFFFF.toInt())
+                btnTopSi?.setBackgroundColor(0xFF1A0A0D.toInt())
+                btnTopSi?.setTextColor(0xFFFF7A7A.toInt())
+            }
+        }
+
+        btnTopSi?.setOnClickListener {
+            if (!isSinhalaMode) {
+                btnSiToggle.performClick()
+            }
+            prefs.edit().putString("pref_language_selection", "Sinhala").putString("pref_kb_lang", "Sinhala").apply()
+            syncTopLanguageButtons()
+        }
+
+        btnTopEn?.setOnClickListener {
+            if (isSinhalaMode) {
+                btnEnMode.performClick()
+            }
+            prefs.edit().putString("pref_language_selection", "English").putString("pref_kb_lang", "English").apply()
+            syncTopLanguageButtons()
+        }
+
+        syncTopLanguageButtons()
+
         return view
     }
 
@@ -1188,6 +1233,28 @@ class ShadowIME : InputMethodService() {
                 prefs.edit().putBoolean("pref_incognito_mode", nextVal).apply()
             }
         }
+    }
+
+
+    private fun applyDynamicKeyboardHeight(rootView: android.view.View) {
+        val prefs = getSharedPreferences("shadow_kb_prefs", android.content.Context.MODE_PRIVATE)
+        val rawHeightPct = prefs.getInt("pref_keyboard_height_pct", 115).coerceIn(85, 150)
+        val heightScale = (rawHeightPct / 100f).coerceIn(0.85f, 1.50f)
+        val density = resources.displayMetrics.density
+
+        fun scaleRow(viewId: Int, baseDp: Int) {
+            val row = rootView.findViewById<android.view.View>(viewId) ?: return
+            val lp = row.layoutParams ?: return
+            lp.height = (baseDp * heightScale * density).toInt().coerceAtLeast((34 * density).toInt())
+            row.layoutParams = lp
+        }
+
+        scaleRow(R.id.row_numbers, 42)
+        scaleRow(R.id.row_1, 54)
+        scaleRow(R.id.row_2, 54)
+        scaleRow(R.id.row_3, 54)
+        scaleRow(R.id.row_bottom, 54)
+        rootView.requestLayout()
     }
 
 }

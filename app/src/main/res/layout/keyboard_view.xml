@@ -3,352 +3,216 @@
     android:id="@+id/shadow_kb_root"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="#0D0D0F"
+    android:background="#090507"
     android:orientation="vertical"
-    android:padding="4dp">
-        <Button
-            android:id="@+id/btn_en_mode"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="EN"
-            android:visibility="gone" />
+    android:paddingLeft="4dp"
+    android:paddingRight="4dp"
+    android:paddingTop="5dp"
+    android:paddingBottom="8dp">
 
-    <!-- Top Toolbar: සිං Toggle, Voice, Calculator, Note Pad, Hide -->
+    <!-- Top-most Language Selector Bar (සිංහල / English) -->
     <LinearLayout
+        android:id="@+id/top_lang_selector_bar"
         android:layout_width="match_parent"
-        android:layout_height="38dp"
+        android:layout_height="34dp"
+        android:layout_marginBottom="3dp"
+        android:background="#150609"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="2dp">
+        android:padding="2dp">
+
+        <Button
+            android:id="@+id/btn_top_select_si"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="#28090E"
+            android:text="සිංහල"
+            android:textColor="#FF5252"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_top_select_en"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="#1A0A0D"
+            android:text="English"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Quick Action Bar -->
+    <LinearLayout
+        android:id="@+id/top_action_bar"
+        android:layout_width="match_parent"
+        android:layout_height="36dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="4dp"
+        android:paddingRight="4dp">
+
+        <Button
+            android:id="@+id/btn_en_mode"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="#1A0A0D"
+            android:text="EN"
+            android:textColor="#FF4D4D"
+            android:textSize="11sp"
+            android:textStyle="bold" />
 
         <Button
             android:id="@+id/btn_si_toggle"
-            android:layout_width="42dp"
-            android:layout_height="32dp"
-            android:backgroundTint="#25252A"
-            android:padding="0dp"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="#1A0A0D"
             android:text="සිං"
-            android:textColor="#FFFFFF"
-            android:textSize="11sp" />
-
-        <Button
-            android:id="@+id/btn_voice"
-            android:layout_width="34dp"
-            android:layout_height="32dp"
-            android:layout_marginStart="4dp"
-            android:backgroundTint="#25252A"
-            android:padding="0dp"
-            android:text="🎤"
-            android:textColor="#00FFFF"
-            android:textSize="12sp" />
+            android:textColor="#FF4D4D"
+            android:textSize="11sp"
+            android:textStyle="bold" />
 
         <Button
             android:id="@+id/btn_calc_toggle"
-            android:layout_width="34dp"
-            android:layout_height="32dp"
-            android:layout_marginStart="4dp"
-            android:backgroundTint="#25252A"
-            android:padding="0dp"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="#1A0A0D"
             android:text="🧮"
             android:textColor="#FFFFFF"
-            android:textSize="12sp" />
+            android:textSize="13sp" />
 
         <Button
             android:id="@+id/btn_note_toggle"
-            android:layout_width="34dp"
-            android:layout_height="32dp"
-            android:layout_marginStart="4dp"
-            android:backgroundTint="#25252A"
-            android:padding="0dp"
-            android:text="📝"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp" />
-
-        <Space
             android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_weight="1" />
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="#1A0A0D"
+            android:text="📋"
+            android:textColor="#FFFFFF"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btn_voice"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="#1A0A0D"
+            android:text="🎤"
+            android:textColor="#FFFFFF"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btn_hide_kb"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="#1A0A0D"
+            android:text="▾"
+            android:textColor="#FF4D4D"
+            android:textSize="14sp" />
+    </LinearLayout>
+
+    <!-- SHADOW RGB Strip & Status -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="24dp"
+        android:layout_marginTop="2dp"
+        android:layout_marginBottom="4dp"
+        android:background="#190508"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:paddingLeft="8dp"
+        android:paddingRight="8dp">
 
         <TextView
             android:id="@+id/tv_kb_status"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="SWIPE + SHADOW"
-            android:textColor="#00FFFF"
-            android:textSize="9sp"
+            android:letterSpacing="0.12"
+            android:text="SHADOW RGB"
+            android:textColor="#FF3B30"
+            android:textSize="11sp"
             android:textStyle="bold" />
-
-        <Space
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_weight="1" />
-
-        <Button
-            android:id="@+id/btn_hide_kb"
-            android:layout_width="34dp"
-            android:layout_height="32dp"
-            android:backgroundTint="#25252A"
-            android:padding="0dp"
-            android:text="⌄"
-            android:textColor="#FFFFFF"
-            android:textSize="14sp" />
     </LinearLayout>
 
-    <!-- Quick Calculator Panel -->
+    <!-- Optional Calculator Panel -->
     <LinearLayout
         android:id="@+id/panel_calculator"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:background="#181820"
+        android:background="#16070A"
         android:orientation="vertical"
         android:padding="6dp"
         android:visibility="gone">
 
+        <TextView
+            android:id="@+id/tv_calc_expr"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:padding="4dp"
+            android:text="0"
+            android:textColor="#FF5555"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/tv_calc_expr"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="0"
-                android:textColor="#00FFFF"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
-            <Button
-                android:id="@+id/btn_calc_insert"
-                android:layout_width="wrap_content"
-                android:layout_height="30dp"
-                android:backgroundTint="#A020F0"
-                android:paddingHorizontal="8dp"
-                android:text="Insert"
-                android:textColor="#FFFFFF"
-                android:textSize="11sp" />
-
-            <Button
-                android:id="@+id/btn_calc_clear"
-                android:layout_width="wrap_content"
-                android:layout_height="30dp"
-                android:layout_marginStart="4dp"
-                android:backgroundTint="#25252A"
-                android:paddingHorizontal="8dp"
-                android:text="C"
-                android:textColor="#FF007F"
-                android:textSize="11sp" />
+            <Button android:id="@+id/calc_7" android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:text="7" />
+            <Button android:id="@+id/calc_8" android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:text="8" />
+            <Button android:id="@+id/calc_9" android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:text="9" />
+            <Button android:id="@+id/calc_div" android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:text="/" />
+            <Button android:id="@+id/btn_calc_clear" android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:text="C" />
         </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="34dp"
-            android:layout_marginTop="4dp"
+            android:layout_height="wrap_content"
             android:orientation="horizontal">
 
-            <Button
-                android:id="@+id/calc_7"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:backgroundTint="#25252A"
-                android:padding="0dp"
-                android:text="7"
-                android:textColor="#FFFFFF"
-                android:textSize="12sp" />
-
-            <Button
-                android:id="@+id/calc_8"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_marginStart="2dp"
-                android:layout_weight="1"
-                android:backgroundTint="#25252A"
-                android:padding="0dp"
-                android:text="8"
-                android:textColor="#FFFFFF"
-                android:textSize="12sp" />
-
-            <Button
-                android:id="@+id/calc_9"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_marginStart="2dp"
-                android:layout_weight="1"
-                android:backgroundTint="#25252A"
-                android:padding="0dp"
-                android:text="9"
-                android:textColor="#FFFFFF"
-                android:textSize="12sp" />
-
-            <Button
-                android:id="@+id/calc_plus"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_marginStart="2dp"
-                android:layout_weight="1"
-                android:backgroundTint="#28184D"
-                android:padding="0dp"
-                android:text="+"
-                android:textColor="#00FFFF"
-                android:textSize="13sp" />
-
-            <Button
-                android:id="@+id/calc_eq"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_marginStart="2dp"
-                android:layout_weight="1"
-                android:backgroundTint="#28184D"
-                android:padding="0dp"
-                android:text="="
-                android:textColor="#FF007F"
-                android:textSize="13sp" />
+            <Button android:id="@+id/calc_4" android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:text="4" />
+            <Button android:id="@+id/calc_5" android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:text="5" />
+            <Button android:id="@+id/calc_6" android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:text="6" />
+            <Button android:id="@+id/calc_mul" android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:text="*" />
+            <Button android:id="@+id/calc_minus" android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:text="-" />
         </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="34dp"
-            android:layout_marginTop="2dp"
+            android:layout_height="wrap_content"
             android:orientation="horizontal">
 
-            <Button
-                android:id="@+id/calc_4"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:backgroundTint="#25252A"
-                android:padding="0dp"
-                android:text="4"
-                android:textColor="#FFFFFF"
-                android:textSize="12sp" />
-
-            <Button
-                android:id="@+id/calc_5"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_marginStart="2dp"
-                android:layout_weight="1"
-                android:backgroundTint="#25252A"
-                android:padding="0dp"
-                android:text="5"
-                android:textColor="#FFFFFF"
-                android:textSize="12sp" />
-
-            <Button
-                android:id="@+id/calc_6"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_marginStart="2dp"
-                android:layout_weight="1"
-                android:backgroundTint="#25252A"
-                android:padding="0dp"
-                android:text="6"
-                android:textColor="#FFFFFF"
-                android:textSize="12sp" />
-
-            <Button
-                android:id="@+id/calc_minus"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_marginStart="2dp"
-                android:layout_weight="1"
-                android:backgroundTint="#28184D"
-                android:padding="0dp"
-                android:text="-"
-                android:textColor="#00FFFF"
-                android:textSize="13sp" />
-
-            <Button
-                android:id="@+id/calc_mul"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_marginStart="2dp"
-                android:layout_weight="1"
-                android:backgroundTint="#28184D"
-                android:padding="0dp"
-                android:text="*"
-                android:textColor="#00FFFF"
-                android:textSize="13sp" />
+            <Button android:id="@+id/calc_1" android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:text="1" />
+            <Button android:id="@+id/calc_2" android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:text="2" />
+            <Button android:id="@+id/calc_3" android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:text="3" />
+            <Button android:id="@+id/calc_plus" android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:text="+" />
+            <Button android:id="@+id/calc_eq" android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:text="=" />
         </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="34dp"
-            android:layout_marginTop="2dp"
+            android:layout_height="wrap_content"
             android:orientation="horizontal">
 
-            <Button
-                android:id="@+id/calc_1"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:backgroundTint="#25252A"
-                android:padding="0dp"
-                android:text="1"
-                android:textColor="#FFFFFF"
-                android:textSize="12sp" />
-
-            <Button
-                android:id="@+id/calc_2"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_marginStart="2dp"
-                android:layout_weight="1"
-                android:backgroundTint="#25252A"
-                android:padding="0dp"
-                android:text="2"
-                android:textColor="#FFFFFF"
-                android:textSize="12sp" />
-
-            <Button
-                android:id="@+id/calc_3"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_marginStart="2dp"
-                android:layout_weight="1"
-                android:backgroundTint="#25252A"
-                android:padding="0dp"
-                android:text="3"
-                android:textColor="#FFFFFF"
-                android:textSize="12sp" />
-
-            <Button
-                android:id="@+id/calc_0"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_marginStart="2dp"
-                android:layout_weight="1"
-                android:backgroundTint="#25252A"
-                android:padding="0dp"
-                android:text="0"
-                android:textColor="#FFFFFF"
-                android:textSize="12sp" />
-
-            <Button
-                android:id="@+id/calc_div"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_marginStart="2dp"
-                android:layout_weight="1"
-                android:backgroundTint="#28184D"
-                android:padding="0dp"
-                android:text="/"
-                android:textColor="#00FFFF"
-                android:textSize="13sp" />
+            <Button android:id="@+id/calc_0" android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="2" android:text="0" />
+            <Button android:id="@+id/btn_calc_insert" android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="2" android:text="Insert" />
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Quick Note Pad Panel -->
+    <!-- Optional Notepad / Clipboard Panel -->
     <LinearLayout
         android:id="@+id/panel_notepad"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:background="#181820"
+        android:background="#16070A"
         android:orientation="vertical"
         android:padding="6dp"
         android:visibility="gone">
@@ -356,145 +220,139 @@
         <EditText
             android:id="@+id/et_quick_note"
             android:layout_width="match_parent"
-            android:layout_height="68dp"
-            android:background="#0D0D0F"
-            android:gravity="top|start"
-            android:hint="Quick note ලියන්න..."
-            android:padding="6dp"
+            android:layout_height="wrap_content"
+            android:hint="Quick note / clipboard..."
             android:textColor="#FFFFFF"
-            android:textColorHint="#8888A0"
-            android:textSize="12sp" />
+            android:textColorHint="#A08080"
+            android:textSize="13sp" />
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="32dp"
-            android:layout_marginTop="4dp"
+            android:layout_height="wrap_content"
             android:orientation="horizontal">
 
             <Button
                 android:id="@+id/btn_note_save"
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
+                android:layout_height="38dp"
                 android:layout_weight="1"
-                android:backgroundTint="#28184D"
-                android:text="Save Note"
-                android:textColor="#00FFFF"
-                android:textSize="11sp" />
+                android:text="Save" />
 
             <Button
                 android:id="@+id/btn_note_insert"
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_marginStart="6dp"
+                android:layout_height="38dp"
                 android:layout_weight="1"
-                android:backgroundTint="#A020F0"
-                android:text="Insert to Chat"
-                android:textColor="#FFFFFF"
-                android:textSize="11sp" />
+                android:text="Insert" />
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Optional Number Row (1-0) -->
+    <!-- Number Row (1-0) -->
     <LinearLayout
         android:id="@+id/row_numbers"
         android:layout_width="match_parent"
-        android:layout_height="36dp"
+        android:layout_height="42dp"
         android:layout_marginTop="2dp"
+        android:layout_marginBottom="2dp"
         android:orientation="horizontal" />
 
-    <!-- Row 1: q - p -->
+    <!-- Row 1 (Q-P) -->
     <LinearLayout
         android:id="@+id/row_1"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:layout_marginTop="4dp"
+        android:layout_height="54dp"
+        android:layout_marginTop="2dp"
+        android:layout_marginBottom="2dp"
         android:orientation="horizontal" />
 
-    <!-- Row 2: a - l -->
+    <!-- Row 2 (A-L) -->
     <LinearLayout
         android:id="@+id/row_2"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:layout_marginTop="4dp"
-        android:orientation="horizontal"
-        android:paddingHorizontal="12dp" />
+        android:layout_height="54dp"
+        android:layout_marginTop="2dp"
+        android:layout_marginBottom="2dp"
+        android:orientation="horizontal" />
 
-    <!-- Row 3: Shift + z - m + Backspace -->
+    <!-- Row 3 (Shift + Z-M + Del) -->
     <LinearLayout
         android:id="@+id/row_3"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:layout_marginTop="4dp"
+        android:layout_height="54dp"
+        android:layout_marginTop="2dp"
+        android:layout_marginBottom="2dp"
         android:orientation="horizontal" />
 
-    <!-- Bottom Row: 123, Globe, Comma, Shadow Space, Dot, Enter -->
+    <!-- Bottom Row -->
     <LinearLayout
+        android:id="@+id/row_bottom"
         android:layout_width="match_parent"
-        android:layout_height="46dp"
-        android:layout_marginTop="4dp"
+        android:layout_height="54dp"
+        android:layout_marginTop="2dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <Button
             android:id="@+id/btn_123"
-            android:layout_width="46dp"
+            android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:backgroundTint="#121215"
-            android:padding="0dp"
-            android:text="123"
-            android:textColor="#D0D0D8"
-            android:textSize="12sp" />
+            android:layout_weight="1.35"
+            android:background="#1A080B"
+            android:text="\?123"
+            android:textColor="#FFFFFF"
+            android:textSize="13sp"
+            android:textStyle="bold" />
 
         <Button
             android:id="@+id/btn_globe"
-            android:layout_width="40dp"
+            android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:backgroundTint="#121215"
-            android:padding="0dp"
-            android:text="🌐"
-            android:textColor="#D0D0D8"
+            android:layout_weight="1.15"
+            android:background="#1A080B"
+            android:text="😀"
+            android:textColor="#FFAA00"
             android:textSize="14sp" />
 
         <Button
             android:id="@+id/btn_comma"
-            android:layout_width="28dp"
+            android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:backgroundTint="#121215"
-            android:padding="0dp"
+            android:layout_weight="0.95"
+            android:background="#1A080B"
             android:text=","
-            android:textColor="#D0D0D8"
-            android:textSize="16sp" />
+            android:textColor="#FFFFFF"
+            android:textSize="15sp" />
 
         <Button
             android:id="@+id/btn_space"
             android:layout_width="0dp"
-            android:layout_height="42dp"
-            android:layout_marginHorizontal="4dp"
-            android:layout_weight="1"
-            android:backgroundTint="#2C2C31"
-            android:text="Shadow"
-            android:textColor="#D8D8E0"
-            android:textSize="12sp" />
+            android:layout_height="match_parent"
+            android:layout_weight="3.8"
+            android:background="#1C070A"
+            android:text="SHADOW RGB"
+            android:textColor="#FF4D4D"
+            android:textSize="12sp"
+            android:textStyle="bold" />
 
         <Button
             android:id="@+id/btn_dot"
-            android:layout_width="28dp"
+            android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:backgroundTint="#121215"
-            android:padding="0dp"
+            android:layout_weight="0.95"
+            android:background="#1A080B"
             android:text="."
-            android:textColor="#D0D0D8"
-            android:textSize="16sp" />
+            android:textColor="#FFFFFF"
+            android:textSize="15sp" />
 
         <Button
             android:id="@+id/btn_enter"
-            android:layout_width="50dp"
-            android:layout_height="42dp"
-            android:backgroundTint="#2C2C31"
-            android:padding="0dp"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1.4"
+            android:background="#28090E"
             android:text="↵"
-            android:textColor="#E0E0E8"
-            android:textSize="17sp" />
+            android:textColor="#FF3B30"
+            android:textSize="16sp"
+            android:textStyle="bold" />
     </LinearLayout>
-
 </LinearLayout>
