@@ -32,6 +32,34 @@ import android.widget.Toast
 
 class ShadowIME : InputMethodService() {
 
+    private val shadowPrefSyncReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
+            try {
+                applySyncedRuntimeSettings()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun applySyncedRuntimeSettings() {
+        try {
+            val cfg = loadShadowRuntimeConfig()
+            val lang = kbPrefs.getString("pref_language_selection", "") ?: ""
+            when (lang) {
+                "සිංහල" -> if (::btnSiToggle.isInitialized) btnSiToggle.performClick()
+                "English" -> if (::btnEnMode.isInitialized) btnEnMode.performClick()
+            }
+            if (::tvStatus.isInitialized) {
+                val tag = if (cfg.gamingMode) " [GAMING]" else if (cfg.incognitoMode) " [INCOGNITO]" else ""
+                tvStatus.text = "${cfg.themeId} • ${cfg.rgbMode}$tag"
+            }
+            rebuildKeys()
+        } catch (_: Exception) {
+        }
+    }
+
+
+
     private lateinit var kbPrefs: SharedPreferences
     private var rootView: View? = null
 
@@ -85,7 +113,7 @@ class ShadowIME : InputMethodService() {
         super.onDestroy()
     }
 
-    private fun _unusedMarker() {
+    private fun loadShadowRuntimeConfig() {
         super.onCreate()
         kbPrefs = getSharedPreferences("shadow_kb_prefs", Context.MODE_PRIVATE)
         val savedLang = kbPrefs.getString("pref_language_selection", "English + සිංහල (Both)")
