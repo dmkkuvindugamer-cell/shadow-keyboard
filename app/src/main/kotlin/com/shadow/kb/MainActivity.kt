@@ -495,7 +495,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun fixBasicGrammar(text: String): String {
-        val trimmed = text.trim().replace(Regex("\s+"), " ")
+        val trimmed = text.trim().replace(Regex("\\s+"), " ")
         if (trimmed.isEmpty()) return ""
         val capitalized = trimmed.replaceFirstChar { it.uppercase() }
         return if (capitalized.last() in listOf('.', '!', '?')) capitalized else "$capitalized."
@@ -511,18 +511,13 @@ class MainActivity : AppCompatActivity() {
             else -> "හරි, තේරුණා 👍"
         }
     }
-
     private fun triggerQuickFeatureAction(actionName: String) {
-        val ic = currentInputConnection ?: return
-        when (actionName) {
-            "EMOJI_MIX" -> ic.commitText(mixTwoEmojis("😂", "🔥"), 1)
-            "AI_REPLY" -> ic.commitText(buildQuickAutoReply("hi"), 1)
-            "FANCY_TAG" -> ic.commitText(applyFancyFontStyle("Shadow", "Sparkles"), 1)
-            "INC_TOGGLE" -> {
-                val prefs = getSharedPreferences("shadow_kb_prefs", android.content.Context.MODE_PRIVATE)
-                val nextVal = !prefs.getBoolean("pref_incognito_mode", false)
-                prefs.edit().putBoolean("pref_incognito_mode", nextVal).apply()
-            }
+        if (actionName == "INC_TOGGLE") {
+            val prefs = getSharedPreferences("shadow_kb_prefs", android.content.Context.MODE_PRIVATE)
+            val nextVal = !prefs.getBoolean("pref_incognito_mode", false)
+            prefs.edit().putBoolean("pref_incognito_mode", nextVal).apply()
+        }
+    }
         }
     }
 

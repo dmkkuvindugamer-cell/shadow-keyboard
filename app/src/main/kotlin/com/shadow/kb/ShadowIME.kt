@@ -1159,7 +1159,7 @@ class ShadowIME : InputMethodService() {
     }
 
     private fun fixBasicGrammar(text: String): String {
-        val trimmed = text.trim().replace(Regex("\s+"), " ")
+        val trimmed = text.trim().replace(Regex("\\s+"), " ")
         if (trimmed.isEmpty()) return ""
         val capitalized = trimmed.replaceFirstChar { it.uppercase() }
         return if (capitalized.last() in listOf('.', '!', '?')) capitalized else "$capitalized."
