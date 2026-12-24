@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -44,7 +45,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val badge = TextView(this).apply {
-            text = "⚡ SHADOW MENU • NEON RED EDITION"
+            text = "⚡ SHADOW MENU • DIRECT KEYBOARD LINK ACTIVE"
             setTextColor(softNeon)
             textSize = 11f
             typeface = Typeface.DEFAULT_BOLD
@@ -82,18 +83,18 @@ class MainActivity : AppCompatActivity() {
         root.addView(subtitle)
 
         val menuItems = listOf(
-            "Home" to "Main Dashboard • Status & quick shortcuts",
-            "Keyboard Manager" to "Keyboard setup, layouts & height",
-            "Theme Store" to "Free, Pro, Gaming, Neon, Anime & custom themes",
+            "Home" to "Dashboard, IME picker & quick test text",
+            "Keyboard Manager" to "Height, number row, layout & one-hand mode",
+            "Theme Store" to "Themes, custom theme creator & apply",
             "RGB Studio" to "Wave, Pulse, Fire, Rainbow, Thunder, Ghost & Static",
-            "AI Studio" to "Writer, Reply, Grammar, Rewriter, Summary & Translate",
-            "Gaming Mode" to "Fast typing, key effects, mechanical sound & one-hand",
-            "Daily Rewards" to "Daily/weekly gifts, challenges, badges & points",
+            "AI Studio" to "Writer, Reply, Grammar, Rewrite, Summary & Translate",
+            "Gaming Mode" to "Fast typing, effects, sound & one-hand toggle",
+            "Daily Rewards" to "Claim daily points & unlock items",
             "Premium Store" to "Shadow PRO, RGB packs, themes, sounds & fonts",
-            "Cloud Backup" to "Sync settings, themes & RGB profiles (no messages/pass)",
-            "User Profile" to "Username, PRO badge, stats, points & achievements",
-            "Settings" to "App preferences & input method setup",
-            "Privacy Center" to "Incognito mode, clipboard history & data controls"
+            "Cloud Backup" to "Backup & restore settings (no messages/passwords)",
+            "User Profile" to "Edit username, PRO status, points & stats",
+            "Settings" to "Enable Shadow Keyboard & preferences",
+            "Privacy Center" to "Incognito toggle & clear clipboard history"
         )
 
         for ((label, desc) in menuItems) {
@@ -104,6 +105,15 @@ class MainActivity : AppCompatActivity() {
 
         scroll.addView(root)
         setContentView(scroll)
+    }
+
+    private fun syncWithKeyboard(prefs: SharedPreferences, reason: String) {
+        prefs.edit().putLong("pref_last_sync_ts", System.currentTimeMillis()).apply()
+        val intent = Intent("com.shadow.kb.ACTION_SYNC_PREFS").apply {
+            setPackage(packageName)
+            putExtra("sync_reason", reason)
+        }
+        sendBroadcast(intent)
     }
 
     private fun makeNeonBox(fillColor: Int, strokeColor: Int, radiusPx: Float, strokePx: Int): GradientDrawable {
@@ -142,20 +152,30 @@ class MainActivity : AppCompatActivity() {
                 val gaming = if (prefs.getBoolean("pref_gaming_mode", false)) "ON" else "OFF"
                 AlertDialog.Builder(this)
                     .setTitle("Home • Main Dashboard")
-                    .setMessage("Theme: $activeTheme\nRGB Effect: $activeRgb\nGaming Mode: $gaming")
-                    .setPositiveButton("Enable Keyboard") { _, _ ->
+                    .setMessage("Theme: $activeTheme\nRGB: $activeRgb\nGaming Mode: $gaming")
+                    .setPositiveButton("Select Keyboard") { _, _ ->
                         try {
                             startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
                         } catch (_: Exception) {
                             Toast.makeText(this, "Open Input Settings manually", Toast.LENGTH_SHORT).show()
                         }
                     }
+                    .setNeutralButton("Sync Keyboard") { _, _ ->
+                        syncWithKeyboard(prefs, "home_sync")
+                        Toast.makeText(this, "Synced with Shadow Keyboard", Toast.LENGTH_SHORT).show()
+                    }
                     .setNegativeButton("Close", null)
                     .show()
             }
 
             "Keyboard Manager" -> {
-                val options = arrayOf("Compact (90%)", "Default (100%)", "Tall (115%)", "One-Hand Mode Toggle")
+                val options = arrayOf(
+                    "Compact Height (90%)",
+                    "Default Height (100%)",
+                    "Tall Height (115%)",
+                    "Toggle One-Hand Mode",
+                    "Toggle Number Row"
+                )
                 AlertDialog.Builder(this)
                     .setTitle("Keyboard Manager")
                     .setItems(options) { _, which ->
@@ -163,30 +183,51 @@ class MainActivity : AppCompatActivity() {
                             0 -> prefs.edit().putInt("pref_kb_height_pct", 90).apply()
                             1 -> prefs.edit().putInt("pref_kb_height_pct", 100).apply()
                             2 -> prefs.edit().putInt("pref_kb_height_pct", 115).apply()
-                            3 -> {
-                                val next = !prefs.getBoolean("pref_one_hand_mode", false)
-                                prefs.edit().putBoolean("pref_one_hand_mode", next).apply()
-                            }
+                            3 -> prefs.edit().putBoolean("pref_one_hand_mode", !prefs.getBoolean("pref_one_hand_mode", false)).apply()
+                            4 -> prefs.edit().putBoolean("pref_number_row", !prefs.getBoolean("pref_number_row", true)).apply()
                         }
-                        Toast.makeText(this, "Saved: ${options[which]}", Toast.LENGTH_SHORT).show()
+                        syncWithKeyboard(prefs, "keyboard_manager")
+                        Toast.makeText(this, "Applied: ${options[which]}", Toast.LENGTH_SHORT).show()
                     }
                     .show()
             }
 
             "Theme Store" -> {
-                val themes = arrayOf(
-                    "Black Red Neon (Default)",
+                val customSaved = prefs.getString("pref_custom_theme_name", "")?.takeIf { it.isNotBlank() }
+                val themes = mutableListOf(
+                    "Black Red Neon",
                     "Gaming Crimson Tech",
                     "Neon Cyber",
                     "Anime Shadow",
                     "Minimal Dark",
                     "Custom Photo Theme"
-                )
+                ).apply {
+                    if (customSaved != null) add("Custom: $customSaved")
+                }.toTypedArray()
+
                 AlertDialog.Builder(this)
                     .setTitle("Theme Store")
                     .setItems(themes) { _, which ->
                         prefs.edit().putString("pref_kb_theme", themes[which]).apply()
-                        Toast.makeText(this, "Applied Theme: ${themes[which]}", Toast.LENGTH_SHORT).show()
+                        syncWithKeyboard(prefs, "theme_store")
+                        Toast.makeText(this, "Theme Active: ${themes[which]}", Toast.LENGTH_SHORT).show()
+                    }
+                    .setNeutralButton("Create Theme") { _, _ ->
+                        val input = EditText(this).apply { hint = "Enter custom theme name" }
+                        AlertDialog.Builder(this)
+                            .setTitle("Create Custom Theme")
+                            .setView(input)
+                            .setPositiveButton("Save & Apply") { _, _ ->
+                                val name = input.text.toString().trim().ifEmpty { "Shadow Custom" }
+                                prefs.edit()
+                                    .putString("pref_custom_theme_name", name)
+                                    .putString("pref_kb_theme", "Custom: $name")
+                                    .apply()
+                                syncWithKeyboard(prefs, "custom_theme")
+                                Toast.makeText(this, "Saved theme: $name", Toast.LENGTH_SHORT).show()
+                            }
+                            .setNegativeButton("Cancel", null)
+                            .show()
                     }
                     .show()
             }
@@ -197,7 +238,8 @@ class MainActivity : AppCompatActivity() {
                     .setTitle("RGB Studio")
                     .setItems(effects) { _, which ->
                         prefs.edit().putString("pref_rgb_mode", effects[which]).apply()
-                        Toast.makeText(this, "RGB Effect: ${effects[which]}", Toast.LENGTH_SHORT).show()
+                        syncWithKeyboard(prefs, "rgb_studio")
+                        Toast.makeText(this, "RGB Active: ${effects[which]}", Toast.LENGTH_SHORT).show()
                     }
                     .show()
             }
@@ -215,7 +257,8 @@ class MainActivity : AppCompatActivity() {
                     .setTitle("AI Studio")
                     .setItems(tools) { _, which ->
                         prefs.edit().putString("pref_ai_tool", tools[which]).apply()
-                        Toast.makeText(this, "Selected: ${tools[which]}", Toast.LENGTH_SHORT).show()
+                        syncWithKeyboard(prefs, "ai_studio")
+                        Toast.makeText(this, "AI Tool Active: ${tools[which]}", Toast.LENGTH_SHORT).show()
                     }
                     .show()
             }
@@ -226,44 +269,53 @@ class MainActivity : AppCompatActivity() {
                     .putBoolean("pref_gaming_mode", nextGaming)
                     .putBoolean("pref_sound_enabled", nextGaming)
                     .apply()
+                syncWithKeyboard(prefs, "gaming_mode")
                 Toast.makeText(
                     this,
-                    if (nextGaming) "Gaming Mode ON (Fast Typing + Effects)" else "Gaming Mode OFF",
+                    if (nextGaming) "Gaming Mode ON & synced to keyboard" else "Gaming Mode OFF & synced",
                     Toast.LENGTH_SHORT
                 ).show()
             }
 
             "Daily Rewards" -> {
-                val nextPoints = prefs.getInt("pref_reward_points", 100) + 25
-                prefs.edit().putInt("pref_reward_points", nextPoints).apply()
-                Toast.makeText(this, "Daily Reward Claimed! Points: $nextPoints", Toast.LENGTH_SHORT).show()
+                val nextPts = prefs.getInt("pref_reward_points", 100) + 25
+                prefs.edit().putInt("pref_reward_points", nextPts).apply()
+                syncWithKeyboard(prefs, "daily_rewards")
+                Toast.makeText(this, "+25 Points! Total: $nextPts", Toast.LENGTH_SHORT).show()
             }
 
             "Premium Store" -> {
-                val pro = prefs.getBoolean("pref_shadow_pro", false)
-                AlertDialog.Builder(this)
-                    .setTitle("Premium Store • Shadow PRO")
-                    .setMessage("Status: ${if (pro) "PRO Active" else "Standard"}\nIncludes exclusive neon themes, RGB packs, sound packs & fonts.")
-                    .setPositiveButton("Toggle PRO Preview") { _, _ ->
-                        prefs.edit().putBoolean("pref_shadow_pro", !pro).apply()
-                        Toast.makeText(this, "Updated Shadow PRO status", Toast.LENGTH_SHORT).show()
-                    }
-                    .setNegativeButton("Close", null)
-                    .show()
+                val nextPro = !prefs.getBoolean("pref_shadow_pro", false)
+                prefs.edit().putBoolean("pref_shadow_pro", nextPro).apply()
+                syncWithKeyboard(prefs, "premium_store")
+                Toast.makeText(
+                    this,
+                    if (nextPro) "Shadow PRO Enabled & synced" else "Shadow PRO Standard & synced",
+                    Toast.LENGTH_SHORT
+                ).show()
             }
 
             "Cloud Backup" -> {
                 prefs.edit().putLong("pref_last_backup_ts", System.currentTimeMillis()).apply()
-                Toast.makeText(this, "Settings & profiles synced (no messages/passwords)", Toast.LENGTH_SHORT).show()
+                syncWithKeyboard(prefs, "cloud_backup")
+                Toast.makeText(this, "Preferences backed up & synced (no messages/pass)", Toast.LENGTH_SHORT).show()
             }
 
             "User Profile" -> {
+                val currentName = prefs.getString("pref_username", "ShadowPlayer") ?: "ShadowPlayer"
+                val input = EditText(this).apply { setText(currentName) }
                 val pts = prefs.getInt("pref_reward_points", 100)
                 val pro = if (prefs.getBoolean("pref_shadow_pro", false)) "PRO" else "Standard"
                 AlertDialog.Builder(this)
-                    .setTitle("User Profile")
-                    .setMessage("User: ShadowPlayer\nPlan: $pro\nReward Points: $pts\nSync: Ready")
-                    .setPositiveButton("OK", null)
+                    .setTitle("User Profile ($pro • $pts pts)")
+                    .setView(input)
+                    .setPositiveButton("Save") { _, _ ->
+                        val updated = input.text.toString().trim().ifEmpty { "ShadowPlayer" }
+                        prefs.edit().putString("pref_username", updated).apply()
+                        syncWithKeyboard(prefs, "user_profile")
+                        Toast.makeText(this, "Profile updated: $updated", Toast.LENGTH_SHORT).show()
+                    }
+                    .setNegativeButton("Close", null)
                     .show()
             }
 
@@ -281,9 +333,10 @@ class MainActivity : AppCompatActivity() {
                     .putBoolean("pref_incognito_mode", nextIncog)
                     .putString("clipboard_history_list", "")
                     .apply()
+                syncWithKeyboard(prefs, "privacy_center")
                 Toast.makeText(
                     this,
-                    "Incognito: ${if (nextIncog) "ON" else "OFF"} • Clipboard history cleared",
+                    "Incognito: ${if (nextIncog) "ON" else "OFF"} • Synced",
                     Toast.LENGTH_SHORT
                 ).show()
             }

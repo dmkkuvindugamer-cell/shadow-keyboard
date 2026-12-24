@@ -66,6 +66,27 @@ class ShadowIME : InputMethodService() {
 
     override fun onCreate() {
         super.onCreate()
+        try {
+            val filter = android.content.IntentFilter("com.shadow.kb.ACTION_SYNC_PREFS")
+            if (android.os.Build.VERSION.SDK_INT >= 33) {
+                registerReceiver(shadowPrefSyncReceiver, filter, android.content.Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                registerReceiver(shadowPrefSyncReceiver, filter)
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    override fun onDestroy() {
+        try {
+            unregisterReceiver(shadowPrefSyncReceiver)
+        } catch (_: Exception) {
+        }
+        super.onDestroy()
+    }
+
+    private fun _unusedMarker() {
+        super.onCreate()
         kbPrefs = getSharedPreferences("shadow_kb_prefs", Context.MODE_PRIVATE)
         val savedLang = kbPrefs.getString("pref_language_selection", "English + සිංහල (Both)")
             ?: "English + සිංහල (Both)"
