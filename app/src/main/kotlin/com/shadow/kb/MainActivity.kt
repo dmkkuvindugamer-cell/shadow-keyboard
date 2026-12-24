@@ -146,8 +146,8 @@ class MainActivity : AppCompatActivity() {
             }
             "More" -> {
                 addCard("Account", listOf(
-                    "Name: ${prefs.getString("account_name", "Shadow User")}",
-                    "Email: ${prefs.getString("account_email", "shadow.user@example.com")}"
+                    "Name: ${prefs.getString("account_name", "Shadow User")}" to null,
+                    "Email: ${prefs.getString("account_email", "shadow.user@example.com")}" to null
                 ))
             }
         }
