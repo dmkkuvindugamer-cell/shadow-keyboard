@@ -385,18 +385,33 @@ class ShadowIME : InputMethodService() {
         }
 
         fun updateModeButtonsVisual() {
+            val quickSi = rootLinear.findViewWithTag<android.widget.Button>("quick_si_btn")
+            val quickEn = rootLinear.findViewWithTag<android.widget.Button>("quick_en_btn")
+            val activeBg = 0xFF7A1218.toInt()
+            val inactiveBg = 0xFF1A0A0D.toInt()
+            val activeFg = 0xFFFFFFFF.toInt()
+            val inactiveFg = 0xFFFF6B6B.toInt()
+
             if (isSinhalaMode) {
-                btnSiToggle.setBackgroundColor(0xFF4A4A52.toInt())
-                btnSiToggle.setTextColor(0xFFFFFFFF.toInt())
-                btnEnMode.setBackgroundColor(0xFF25252A.toInt())
-                btnEnMode.setTextColor(0xFFD0D0D8.toInt())
-                tvStatus.text = "සිංහල"
+                btnSiToggle.setBackgroundColor(activeBg)
+                btnSiToggle.setTextColor(activeFg)
+                btnEnMode.setBackgroundColor(inactiveBg)
+                btnEnMode.setTextColor(inactiveFg)
+                quickSi?.setBackgroundColor(activeBg)
+                quickSi?.setTextColor(activeFg)
+                quickEn?.setBackgroundColor(inactiveBg)
+                quickEn?.setTextColor(inactiveFg)
+                tvStatus.text = if (activeBatterySaver) "සිංහල • ECO" else "සිංහල"
             } else {
-                btnEnMode.setBackgroundColor(0xFF4A4A52.toInt())
-                btnEnMode.setTextColor(0xFFFFFFFF.toInt())
-                btnSiToggle.setBackgroundColor(0xFF25252A.toInt())
-                btnSiToggle.setTextColor(0xFFD0D0D8.toInt())
-                tvStatus.text = "ENGLISH"
+                btnEnMode.setBackgroundColor(activeBg)
+                btnEnMode.setTextColor(activeFg)
+                btnSiToggle.setBackgroundColor(inactiveBg)
+                btnSiToggle.setTextColor(inactiveFg)
+                quickEn?.setBackgroundColor(activeBg)
+                quickEn?.setTextColor(activeFg)
+                quickSi?.setBackgroundColor(inactiveBg)
+                quickSi?.setTextColor(inactiveFg)
+                tvStatus.text = if (activeBatterySaver) "ENGLISH • ECO" else "ENGLISH"
             }
         }
 
@@ -958,4 +973,130 @@ class ShadowIME : InputMethodService() {
             tvHint.text = siChar
         }
     }
+
+    // --- Added from Shadow Keyboard UI Settings ---
+    private fun readKeyboardUiSettings(): Map<String, Any> {
+        val prefs = getSharedPreferences("shadow_kb_prefs", android.content.Context.MODE_PRIVATE)
+        return mapOf(
+            "size_preset" to (prefs.getString("pref_size_preset", "Medium") ?: "Medium"),
+            "key_height_factor" to (prefs.getFloat("pref_key_height_factor", 1.0f).coerceIn(0.75f, 1.45f)),
+            "font_size_factor" to (prefs.getFloat("pref_font_size_factor", 1.0f).coerceIn(0.75f, 1.35f)),
+            "key_spacing_dp" to (prefs.getInt("pref_key_spacing_dp", 2).coerceIn(0, 10)),
+            "nav_bar_distance_dp" to (prefs.getInt("pref_nav_bar_distance_dp", 48).coerceIn(0, 80)),
+            "letter_symbol_color" to (prefs.getString("pref_letter_symbol_color", "#FFFFFF") ?: "#FFFFFF"),
+            "font_style_family" to (prefs.getString("pref_font_style_family", "Default") ?: "Default"),
+            "sinhala_layout_engine" to (prefs.getString("pref_sinhala_layout_engine", "Smart Phonetic") ?: "Smart Phonetic"),
+            "emoji_bar_suggestions" to prefs.getBoolean("pref_emoji_bar_suggestions", true),
+            "action_keys_box" to prefs.getBoolean("pref_action_keys_box", false),
+            "wallpaper_sync" to prefs.getBoolean("pref_wallpaper_sync", false),
+            "sound_pack" to (prefs.getString("pref_sound_pack", "Mechanical") ?: "Mechanical")
+        )
+    }
+
+    private fun resetAllKeyboardUiSettings() {
+        val prefs = getSharedPreferences("shadow_kb_prefs", android.content.Context.MODE_PRIVATE)
+        prefs.edit()
+            .putString("pref_size_preset", "Medium")
+            .putFloat("pref_key_height_factor", 1.0f)
+            .putFloat("pref_font_size_factor", 1.0f)
+            .putInt("pref_key_spacing_dp", 2)
+            .putInt("pref_nav_bar_distance_dp", 48)
+            .putString("pref_letter_symbol_color", "#FFFFFF")
+            .putString("pref_font_style_family", "Default")
+            .putString("pref_sinhala_layout_engine", "Smart Phonetic")
+            .putBoolean("pref_emoji_bar_suggestions", true)
+            .putBoolean("pref_action_keys_box", false)
+            .putBoolean("pref_wallpaper_sync", false)
+            .putString("pref_sound_pack", "Mechanical")
+            .apply()
+    }
+
+
+    // --- Active New Settings Engine for Shadow Keyboard ---
+    private var activeKeyHeightFactor = 1.0f
+    private var activeFontSizeFactor = 1.0f
+    private var activeKeySpacingDp = 2
+    private var activeKeyRoundnessDp = 10
+    private var activeRgbBrightnessPct = 80
+    private var activeAnimationSpeed = "Normal"
+    private var activeBatterySaver = false
+    private var activeAutoCorrection = true
+    private var activeEmojiSuggestions = true
+
+    private fun applyNewKeyboardSettingsFromPrefs() {
+        val prefs = getSharedPreferences("shadow_kb_prefs", android.content.Context.MODE_PRIVATE)
+        activeBatterySaver = prefs.getBoolean("pref_battery_saver_mode", false)
+
+        val rawSize = prefs.getString("pref_key_size", "Medium") ?: "Medium"
+        val presetScale = when (rawSize) {
+            "Small" -> 0.88f
+            "Large" -> 1.14f
+            else -> 1.0f
+        }
+
+        val rawHeightPct = prefs.getInt("pref_keyboard_height_pct", 100).coerceIn(75, 140)
+        activeKeyHeightFactor = ((rawHeightPct / 100f) * presetScale).coerceIn(0.70f, 1.50f)
+
+        activeFontSizeFactor = prefs.getFloat("pref_font_size_factor", 1.0f).coerceIn(0.75f, 1.35f)
+        activeKeySpacingDp = prefs.getInt("pref_key_spacing_dp", 2).coerceIn(0, 8)
+        activeKeyRoundnessDp = prefs.getInt("pref_key_roundness_dp", 10).coerceIn(0, 24)
+
+        val rawBright = prefs.getInt("pref_rgb_brightness", 80).coerceIn(0, 100)
+        activeRgbBrightnessPct = if (activeBatterySaver) (rawBright * 0.4f).toInt() else rawBright
+        activeAnimationSpeed = if (activeBatterySaver) "Slow" else (prefs.getString("pref_animation_speed", "Normal") ?: "Normal")
+
+        activeAutoCorrection = prefs.getBoolean("pref_auto_correction", true)
+        activeEmojiSuggestions = prefs.getBoolean("pref_emoji_suggestions", true)
+        hapticEnabled = prefs.getBoolean("pref_haptic_feedback", prefs.getBoolean("pref_haptic", true))
+        soundEnabled = prefs.getInt("pref_sound_volume_pct", 70) > 0 || prefs.getBoolean("pref_key_sound", false)
+
+        val langSel = prefs.getString("pref_language_selection", prefs.getString("pref_kb_lang", "Sinhala + English") ?: "Sinhala + English") ?: "Sinhala + English"
+        if (!langSel.startsWith("English", ignoreCase = true)) {
+            isSinhalaMode = true
+        }
+    }
+
+    private fun computeScaledRowHeight(baseDp: Int = 46): Int {
+        val density = resources.displayMetrics.density
+        return (baseDp * activeKeyHeightFactor * density).toInt().coerceAtLeast((28 * density).toInt())
+    }
+
+    private fun computeScaledKeyMargins(): android.widget.LinearLayout.LayoutParams {
+        val density = resources.displayMetrics.density
+        val m = (activeKeySpacingDp * density).toInt()
+        return android.widget.LinearLayout.LayoutParams(
+            0,
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+            1f
+        ).apply { setMargins(m, (1 * density).toInt(), m, (1 * density).toInt()) }
+    }
+
+    private fun applyBrightnessToHex(hex: String, brightnessPct: Int): String {
+        return try {
+            val baseColor = android.graphics.Color.parseColor(hex)
+            val factor = (brightnessPct.coerceIn(10, 100) / 100f)
+            val r = (android.graphics.Color.red(baseColor) * factor).toInt().coerceIn(0, 255)
+            val g = (android.graphics.Color.green(baseColor) * factor).toInt().coerceIn(0, 255)
+            val b = (android.graphics.Color.blue(baseColor) * factor).toInt().coerceIn(0, 255)
+            String.format("#%02X%02X%02X", r, g, b)
+        } catch (_: Exception) {
+            hex
+        }
+    }
+
+    private fun buildConfiguredKeyDrawable(): android.graphics.drawable.GradientDrawable {
+        val density = resources.displayMetrics.density
+        val radiusPx = activeKeyRoundnessDp * density
+        val strokePx = if (borderWidthPx > 0) borderWidthPx.coerceAtMost(8) else (1 * density).toInt()
+        val adjustedBg = applyBrightnessToHex(keyBgHex, activeRgbBrightnessPct)
+        val adjustedBorder = applyBrightnessToHex(borderColorHex, activeRgbBrightnessPct)
+
+        return android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+            setColor(android.graphics.Color.parseColor(adjustedBg))
+            cornerRadius = radiusPx
+            setStroke(strokePx, android.graphics.Color.parseColor(adjustedBorder))
+        }
+    }
+
 }

@@ -398,4 +398,41 @@ class MainActivity : AppCompatActivity() {
             .apply()
     }
 
+
+    private fun saveNewKeyboardSettings(
+        keySize: String = "Medium",
+        heightPct: Int = 100,
+        fontFactor: Float = 1.0f,
+        spacingDp: Int = 2,
+        roundnessDp: Int = 10,
+        rgbBrightness: Int = 80,
+        animSpeed: String = "Normal",
+        soundVolumePct: Int = 70,
+        vibrationPct: Int = 60,
+        languageSelection: String = "Sinhala + English",
+        numberRow: Boolean = false,
+        autoCorrection: Boolean = true,
+        emojiSuggestions: Boolean = true,
+        batterySaver: Boolean = false
+    ) {
+        val prefs = getSharedPreferences("shadow_kb_prefs", android.content.Context.MODE_PRIVATE)
+        prefs.edit()
+            .putString("pref_key_size", keySize)
+            .putInt("pref_keyboard_height_pct", heightPct.coerceIn(75, 140))
+            .putFloat("pref_font_size_factor", fontFactor.coerceIn(0.75f, 1.35f))
+            .putInt("pref_key_spacing_dp", spacingDp.coerceIn(0, 8))
+            .putInt("pref_key_roundness_dp", roundnessDp.coerceIn(0, 24))
+            .putInt("pref_rgb_brightness", rgbBrightness.coerceIn(0, 100))
+            .putString("pref_animation_speed", animSpeed)
+            .putInt("pref_sound_volume_pct", soundVolumePct.coerceIn(0, 100))
+            .putInt("pref_vibration_strength_pct", vibrationPct.coerceIn(0, 100))
+            .putString("pref_language_selection", languageSelection)
+            .putString("pref_kb_lang", languageSelection)
+            .putBoolean("pref_number_row", numberRow)
+            .putBoolean("pref_auto_correction", autoCorrection)
+            .putBoolean("pref_emoji_suggestions", emojiSuggestions)
+            .putBoolean("pref_battery_saver_mode", batterySaver)
+            .apply()
+    }
+
 }
