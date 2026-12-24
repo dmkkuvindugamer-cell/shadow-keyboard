@@ -692,7 +692,7 @@
                         android:layout_height="42dp"
                         android:backgroundTint="#190D33"
                         android:gravity="start|center_vertical"
-                        android:text="? Help &amp; Tutorial — Guides &amp; FAQs"
+                        android:text="❓ Help &amp; Tutorial — Guides &amp; FAQs"
                         android:textColor="#FFFFFF"
                         android:textSize="11sp" />
 
