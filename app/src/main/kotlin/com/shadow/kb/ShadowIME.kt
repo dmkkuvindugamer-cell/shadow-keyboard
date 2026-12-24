@@ -677,12 +677,10 @@ class ShadowIME : InputMethodService() {
         rebuildKeys()
         }
 
-            prefs.edit().putString("pref_language_selection", "English").putString("pref_kb_lang", "English").apply()
         }
 
         }
 
-            prefs.edit().putString("pref_language_selection", "English").putString("pref_kb_lang", "English").apply()
         }
 
 
@@ -693,37 +691,22 @@ class ShadowIME : InputMethodService() {
 
         }
 
-            prefs.edit().putString("pref_language_selection", next).putString("pref_kb_lang", next).apply()
-            when (next) {
-                "සිංහල" -> if (!isSinhalaMode) btnSiToggle.performClick()
-                "English" -> if (isSinhalaMode) btnEnMode.performClick()
-                else -> btnSiToggle.performClick()
             }
-            btnTbLang.text = "🌐 $next ▾"
         }
 
         }
 
-            startActivity(intent)
         }
 
         }
 
-            if (isSinhalaMode) {
-                btnEnMode.performClick()
             }
-            kbPrefs.edit().putString("pref_language_selection", "English").putString("pref_kb_lang", "English").apply()
         }
 
             val showCalc = calcPanel?.visibility != android.view.View.VISIBLE
-            calcPanel?.visibility = if (showCalc) android.view.View.VISIBLE else android.view.View.GONE
-            notePanel?.visibility = android.view.View.GONE
         }
 
             val strip = emojiStrip ?: return@setOnClickListener
-            strip.visibility = if (strip.visibility == android.view.View.VISIBLE) {
-                android.view.View.GONE
-            } else {
                 android.view.View.VISIBLE
             }
         }
@@ -1166,7 +1149,7 @@ class ShadowIME : InputMethodService() {
     private fun computeScaledRowHeight(baseDp: Int = 46): Int {
         val density = resources.displayMetrics.density
         return (baseDp * activeKeyHeightFactor * density).toInt().coerceAtLeast((28 * density).toInt())
-    }
+    
 
     private fun computeScaledKeyMargins(): android.widget.LinearLayout.LayoutParams {
         val density = resources.displayMetrics.density
@@ -1175,8 +1158,8 @@ class ShadowIME : InputMethodService() {
             0,
             android.view.ViewGroup.LayoutParams.MATCH_PARENT,
             1f
-        ).apply { setMargins(m, (1 * density).toInt(), m, (1 * density).toInt()) }
-    }
+        ).apply { setMargins(m, (1 * density).toInt(), m, (1 * density).toInt()) 
+    
 
     private fun applyBrightnessToHex(hex: String, brightnessPct: Int): String {
         return try {
