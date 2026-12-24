@@ -716,6 +716,52 @@ class ShadowIME : InputMethodService() {
         }
     }
 
+    private fun predictEmojisForText(text: String): List<String> {
+        val q = text.lowercase()
+        return when {
+            "love" in q || "heart" in q || "ආදර" in q -> listOf("❤️", "😍", "💕", "💖")
+            "fire" in q || "lit" in q || "hot" in q -> listOf("🔥", "💥", "⚡", "✨")
+            "haha" in q || "lol" in q || "funny" in q || "හිනා" in q -> listOf("😂", "🤣", "😹", "😁")
+            "sad" in q || "cry" in q || "දුක" in q -> listOf("😢", "😭", "💔", "😔")
+            else -> listOf("❤️", "😂", "😍", "🔥")
+        }
+    }
+
+    private fun mixTwoEmojis(first: String, second: String): String {
+        if (first == "❤️" && second == "🔥") return "❤️‍🔥"
+        if (first == "😂" && second == "🔥") return "😂🔥"
+        if (first == "😍" && second == "❤️") return "🥰"
+        return "$first$second"
+    }
+
+    private fun applyFancyFont(input: String): String {
+        val style = kbPrefs.getString("pref_fancy_font_style", "normal") ?: "normal"
+        if (style != "bold_sans") return input
+        val sb = StringBuilder()
+        for (ch in input) {
+            when (ch) {
+                in 'A'..'Z' -> sb.appendCodePoint(0x1D5D4 + (ch.code - 'A'.code))
+                in 'a'..'z' -> sb.appendCodePoint(0x1D5EE + (ch.code - 'a'.code))
+                in '0'..'9' -> sb.appendCodePoint(0x1D7EC + (ch.code - '0'.code))
+                else -> sb.append(ch)
+            }
+        }
+        return sb.toString()
+    }
+
+    private fun isIncognitoEnabled(): Boolean {
+        return kbPrefs.getBoolean("pref_incognito_mode", false)
+    }
+
+    private fun saveClipboardHistoryItem(item: String) {
+        if (isIncognitoEnabled() || item.isBlank()) return
+        val existing = kbPrefs.getString("clipboard_history_list", "") ?: ""
+        val items = existing.split("||").filter { it.isNotBlank() && it != item }.toMutableList()
+        items.add(0, item)
+        val trimmed = items.take(10).joinToString("||")
+        kbPrefs.edit().putString("clipboard_history_list", trimmed).apply()
+    }
+
     private fun playKeyFeedback() {
         try {
             if (kbPrefs.getBoolean("pref_haptic_enabled", true)) {
