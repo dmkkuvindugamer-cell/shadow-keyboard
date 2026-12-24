@@ -18,11 +18,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Accept SDK licenses & ensure SDK 34
+      - name: Accept SDK licenses & check installed SDK packages
         run: |
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses > /dev/null || true
-          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-34" "build-tools;34.0.3"
+          ls -la "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools" || true
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-34" || true
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
