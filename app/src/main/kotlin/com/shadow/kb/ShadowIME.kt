@@ -42,21 +42,21 @@ class ShadowIME : InputMethodService() {
     }
 
     private fun applySyncedRuntimeSettings() {
-        try {
-            val cfg = loadShadowRuntimeConfig()
-            val lang = kbPrefs.getString("pref_language_selection", "") ?: ""
-            when (lang) {
-                "සිංහල" -> if (::btnSiToggle.isInitialized) btnSiToggle.performClick()
-                "English" -> if (::btnEnMode.isInitialized) btnEnMode.performClick()
-            }
-            if (::tvStatus.isInitialized) {
-                val tag = if (cfg.gamingMode) " [GAMING]" else if (cfg.incognitoMode) " [INCOGNITO]" else ""
-                tvStatus.text = "${cfg.themeId} • ${cfg.rgbMode}$tag"
-            }
-            rebuildKeys()
-        } catch (_: Exception) {
+    try {
+        val cfg = loadShadowRuntimeConfig()
+        val lang = kbPrefs.getString("pref_language_selection", "") ?: ""
+        when (lang) {
+            "සිංහල" -> if (::btnSiToggle.isInitialized) btnSiToggle.performClick()
+            "English" -> if (::btnEnMode.isInitialized) btnEnMode.performClick()
         }
+        if (::tvStatus.isInitialized) {
+            val tag = if (cfg.gamingMode) " [GAMING]" else if (cfg.incognitoMode) " [INCOGNITO]" else ""
+            tvStatus.text = "${cfg.themeId} • ${cfg.rgbMode}$tag"
+        }
+        rebuildKeys()
+    } catch (_: Exception) {
     }
+}
 
 
 
