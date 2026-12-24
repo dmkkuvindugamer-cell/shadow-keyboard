@@ -2,43 +2,52 @@ package com.shadow.kb
 
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.widget.*
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var contentContainer: LinearLayout
+    private lateinit var prefs: SharedPreferences
+
+    private val pickPhotoLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            prefs.edit().putString("custom_photo_uri", uri.toString()).apply()
+            Toast.makeText(this, "Custom Photo Theme saved", Toast.LENGTH_SHORT).show()
+            showTab("Themes")
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        val prefs = getSharedPreferences("shadow_prefs", Context.MODE_PRIVATE)
+        prefs = getSharedPreferences("shadow_prefs", Context.MODE_PRIVATE)
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.parseColor("#120B24"))
         }
 
-        val header = TextView(this).apply {
+        root.addView(TextView(this).apply {
             text = "SHADOW KEYBOARD"
             setTextColor(Color.parseColor("#00FFFF"))
             textSize = 22f
             gravity = Gravity.CENTER
             setPadding(16, 36, 16, 16)
-        }
-        root.addView(header)
+        })
 
         val scroll = ScrollView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                0,
-                1f
-            )
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
         }
         contentContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -53,27 +62,26 @@ class MainActivity : AppCompatActivity() {
             setPadding(8, 12, 8, 12)
         }
 
-        val tabs = listOf("Menu", "Themes", "Settings", "About", "More")
-        tabs.forEach { tabName ->
+        listOf("Menu", "Themes", "Settings", "Clipboard", "More").forEach { tabName ->
             val btn = Button(this).apply {
                 text = tabName
-                textSize = 11f
+                textSize = 10f
                 setTextColor(Color.WHITE)
                 setBackgroundColor(Color.parseColor("#2A1A4A"))
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    marginEnd = 4
+                    marginEnd = 3
                 }
-                setOnClickListener { showTab(tabName, prefs) }
+                setOnClickListener { showTab(tabName) }
             }
             navBar.addView(btn)
         }
         root.addView(navBar)
 
         setContentView(root)
-        showTab("Settings", prefs)
+        showTab("Settings")
     }
 
-    private fun showTab(tab: String, prefs: android.content.SharedPreferences) {
+    private fun showTab(tab: String) {
         contentContainer.removeAllViews()
         when (tab) {
             "Menu" -> {
@@ -88,49 +96,58 @@ class MainActivity : AppCompatActivity() {
                 ))
             }
             "Themes" -> {
-                val themes = listOf("Shadow Dark", "Neon Cyberpunk", "Midnight Purple", "Matrix Green", "Custom RGB Glow")
-                themes.forEach { themeName ->
-                    addCard(themeName, listOf("Apply Theme" to View.OnClickListener {
-                        prefs.edit().putString("theme", themeName).apply()
-                        Toast.makeText(this, "Theme: $themeName", Toast.LENGTH_SHORT).show()
+                val currentPhoto = prefs.getString("custom_photo_uri", "None")
+                addCard("Custom Photo Theme", listOf(
+                    "Pick Background Photo" to View.OnClickListener {
+                        pickPhotoLauncher.launch(arrayOf("image/*"))
+                    },
+                    "Clear Photo Theme" to View.OnClickListener {
+                        prefs.edit().remove("custom_photo_uri").apply()
+                        showTab("Themes")
+                    },
+                    "Current: ${currentPhoto?.take(36)}" to null
+                ))
+                listOf("Shadow Dark", "Neon Cyberpunk", "Midnight Purple", "Matrix Green").forEach { theme ->
+                    addCard(theme, listOf("Apply Theme" to View.OnClickListener {
+                        prefs.edit().putString("theme", theme).apply()
+                        Toast.makeText(this, "Theme: $theme", Toast.LENGTH_SHORT).show()
                     }))
                 }
             }
             "Settings" -> {
-                addSettingRow("Layout", prefs.getString("layout", "Sinhala + English QWERTY")!!) {
-                    val next = if (prefs.getString("layout", "") == "Wijesekera") "Singlish + QWERTY" else "Wijesekera"
-                    prefs.edit().putString("layout", next).apply()
-                    showTab("Settings", prefs)
-                }
-                addSettingRow("Emoji Style", prefs.getString("emoji_style", "Shadow Neon")!!) {
-                    val next = if (prefs.getString("emoji_style", "") == "3D Glossy Emoji") "Shadow Neon" else "3D Glossy Emoji"
-                    prefs.edit().putString("emoji_style", next).apply()
-                    showTab("Settings", prefs)
-                }
-                addSettingRow("Font", prefs.getString("font", "Orbitron / Sinhala Unicode")!!) {
-                    val next = if (prefs.getString("font", "") == "Roboto Mono") "Orbitron / Sinhala Unicode" else "Roboto Mono"
-                    prefs.edit().putString("font", next).apply()
-                    showTab("Settings", prefs)
-                }
-                addSettingRow("Border Style", prefs.getString("border_style", "Cyber Glow")!!) {
-                    val next = if (prefs.getString("border_style", "") == "Rounded") "Cyber Glow" else "Rounded"
-                    prefs.edit().putString("border_style", next).apply()
-                    showTab("Settings", prefs)
-                }
-                addToggleRow(prefs, "haptic", "Haptic Vibration", true)
-                addToggleRow(prefs, "clipboard", "Clipboard History", false)
-            }
-            "About" -> {
-                addCard("About Shadow Keyboard", listOf(
-                    "Sinhala + English Multi-Functional Keyboard (v2.1)" to null
+                val scale = prefs.getFloat("keyboard_size_scale", 1.0f)
+                addCard("Keyboard Size: ${(scale * 100).toInt()}%", listOf(
+                    "Compact (85%)" to View.OnClickListener {
+                        prefs.edit().putFloat("keyboard_size_scale", 0.85f).apply()
+                        showTab("Settings")
+                    },
+                    "Normal (100%)" to View.OnClickListener {
+                        prefs.edit().putFloat("keyboard_size_scale", 1.0f).apply()
+                        showTab("Settings")
+                    },
+                    "Large (120%)" to View.OnClickListener {
+                        prefs.edit().putFloat("keyboard_size_scale", 1.2f).apply()
+                        showTab("Settings")
+                    }
                 ))
+                addToggleRow("number_row", "Number Row (1–0)", true)
+                addToggleRow("incognito_mode", "Incognito Mode (No Clipboard Save)", false)
+            }
+            "Clipboard" -> {
+                val raw = prefs.getString("clipboard_history", "") ?: ""
+                val items = raw.split("||").filter { it.isNotBlank() }
+                addCard("Clipboard History (${items.size})", listOf(
+                    "Clear History" to View.OnClickListener {
+                        prefs.edit().remove("clipboard_history").apply()
+                        showTab("Clipboard")
+                    }
+                ))
+                items.forEach { item -> addCard("Copied", listOf(item to null)) }
             }
             "More" -> {
-                val userName = prefs.getString("account_name", "Shadow User") ?: "Shadow User"
-                val userEmail = prefs.getString("account_email", "shadow.user@example.com") ?: "shadow.user@example.com"
                 addCard("Account", listOf(
-                    "Name: $userName" to null,
-                    "Email: $userEmail" to null
+                    "Name: ${prefs.getString("account_name", "Shadow User")}",
+                    "Email: ${prefs.getString("account_email", "shadow.user@example.com")}"
                 ))
             }
         }
@@ -144,18 +161,18 @@ class MainActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = 16 }
+            ).apply { bottomMargin = 14 }
         }
         box.addView(TextView(this).apply {
             text = title
             setTextColor(Color.parseColor("#FF007F"))
-            textSize = 16f
+            textSize = 15f
         })
         rows.forEach { (label, listener) ->
             val tv = TextView(this).apply {
                 text = label
                 setTextColor(Color.WHITE)
-                setPadding(0, 12, 0, 4)
+                setPadding(0, 10, 0, 4)
                 if (listener != null) setOnClickListener(listener)
             }
             box.addView(tv)
@@ -163,22 +180,13 @@ class MainActivity : AppCompatActivity() {
         contentContainer.addView(box)
     }
 
-    private fun addSettingRow(title: String, value: String, onClick: () -> Unit) {
-        addCard("$title: $value", listOf("Tap to change" to View.OnClickListener { onClick() }))
-    }
-
-    private fun addToggleRow(
-        prefs: android.content.SharedPreferences,
-        key: String,
-        label: String,
-        default: Boolean
-    ) {
+    private fun addToggleRow(key: String, label: String, default: Boolean) {
         val sw = Switch(this).apply {
             text = label
             setTextColor(Color.WHITE)
             isChecked = prefs.getBoolean(key, default)
-            setOnCheckedChangeListener { _, isChecked ->
-                prefs.edit().putBoolean(key, isChecked).apply()
+            setOnCheckedChangeListener { _, checked ->
+                prefs.edit().putBoolean(key, checked).apply()
             }
             setPadding(0, 12, 0, 12)
         }
