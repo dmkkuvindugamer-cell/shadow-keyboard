@@ -677,7 +677,7 @@ class ShadowIME : InputMethodService() {
         rebuildKeys()
         }
 
-        }
+        
 
         }
 
@@ -1258,6 +1258,4 @@ class ShadowIME : InputMethodService() {
                 addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
             
             startActivity(intent)
-        
-
-    
+}
