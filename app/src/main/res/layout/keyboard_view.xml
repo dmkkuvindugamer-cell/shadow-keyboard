@@ -6,6 +6,12 @@
     android:background="#0D0D0F"
     android:orientation="vertical"
     android:padding="4dp">
+        <Button
+            android:id="@+id/btn_en_mode"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="EN"
+            android:visibility="gone" />
 
     <!-- Top Toolbar: සිං Toggle, Voice, Calculator, Note Pad, Hide -->
     <LinearLayout
