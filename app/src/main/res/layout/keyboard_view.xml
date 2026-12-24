@@ -11,10 +11,16 @@
         android:scaleType="centerCrop"
         android:visibility="gone" />
 
+    <com.shadow.kb.NeonWaveView
+        android:id="@+id/neon_wave_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
+
     <View
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#B3120B24" />
+        android:background="#99120B24" />
 
     <LinearLayout
         android:id="@+id/kb_root"
