@@ -1,5 +1,8 @@
 name: Build Shadow Keyboard
-on: [push]
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
 
 jobs:
   build-android:
@@ -11,4 +14,16 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: android-actions/setup-android@v3
-      - run: echo "Ready for Gradle build"
+      - name: Create Gradle Wrapper if missing
+        run: |
+          if [ ! -f ./gradlew ]; then
+            gradle wrapper --gradle-version 8.7 || true
+          fi
+      - name: Build Debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Shadow-Keyboard-Debug-APK
+          path: app/build/outputs/apk/debug/*.apk
