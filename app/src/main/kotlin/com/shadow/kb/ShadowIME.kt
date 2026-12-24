@@ -345,7 +345,7 @@ class ShadowIME : InputMethodService() {
 
         val savedLang = kbPrefs.getString("pref_language_selection", "English + සිංහල (Both)")
             ?: "English + සිංහල (Both)"
-        btnSpace?.text = "$savedLang ▾"
+        btnSpace?.text = "කුවි"
 
         btn123?.setOnClickListener {
             playKeyFeedback()
@@ -440,7 +440,7 @@ class ShadowIME : InputMethodService() {
             playKeyFeedback()
             if (!isSinhalaMode) btnSiToggle.performClick()
             prefs.edit().putString("pref_language_selection", "සිංහල").putString("pref_kb_lang", "සිංහල").apply()
-            btnSpace?.text = "සිංහල ▾"
+            btnSpace?.text = "කුවි"
             syncTopLanguageButtons()
         }
 
@@ -448,7 +448,7 @@ class ShadowIME : InputMethodService() {
             playKeyFeedback()
             if (isSinhalaMode) btnEnMode.performClick()
             prefs.edit().putString("pref_language_selection", "English").putString("pref_kb_lang", "English").apply()
-            btnSpace?.text = "English ▾"
+            btnSpace?.text = "කුවි"
             syncTopLanguageButtons()
         }
 
@@ -615,7 +615,7 @@ class ShadowIME : InputMethodService() {
                     }
 
                     btnLang?.text = "🌐 $label ▾"
-                    btnSpace?.text = "$label ▾"
+                    btnSpace?.text = "කුවි"
                     updateModeButtonsVisual()
                     rootView?.let { wireShadowToolbar(it, prefs) }
                     dialogRef[0]?.dismiss()
