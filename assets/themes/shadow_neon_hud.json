@@ -1,0 +1,10 @@
+{
+  "app_name": "Shadow Keyboard",
+  "bottom_tabs": ["Menu", "Themes", "Settings", "About", "More"],
+  "colors": {
+    "background": "#120B24",
+    "primary_glow": "#A020F0",
+    "secondary_glow": "#00FFFF",
+    "accent": "#FF007F"
+  }
+}
