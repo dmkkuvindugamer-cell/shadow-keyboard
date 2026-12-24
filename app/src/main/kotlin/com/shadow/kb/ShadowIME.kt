@@ -679,17 +679,48 @@ class ShadowIME : InputMethodService() {
         rebuildKeys()
         }
 
-        btnTopEn?.setOnClickListener {
-            if (isSinhalaMode) {
-                btnEnMode.performClick()
-            }
             prefs.edit().putString("pref_language_selection", "English").putString("pref_kb_lang", "English").apply()
             syncTopLanguageButtons()
         }
 
         syncTopLanguageButtons()
+        }
+
+            prefs.edit().putString("pref_language_selection", "English").putString("pref_kb_lang", "English").apply()
+            syncTopLanguageButtons()
+        }
+
+
+        }
+
+
+        view.findViewById<Button>(R.id.btn_emoji_heart)?.setOnClickListener { insertTextNow("❤️") }
+        view.findViewById<Button>(R.id.btn_emoji_haha)?.setOnClickListener { insertTextNow("😂") }
+        view.findViewById<Button>(R.id.btn_emoji_love)?.setOnClickListener { insertTextNow("😍") }
+        view.findViewById<Button>(R.id.btn_emoji_fire)?.setOnClickListener { insertTextNow("🔥") }
+
+
+        }
+
+            prefs.edit().putString("pref_language_selection", next).putString("pref_kb_lang", next).apply()
+            when (next) {
+                "සිංහල" -> if (!isSinhalaMode) btnSiToggle.performClick()
+                "English" -> if (isSinhalaMode) btnEnMode.performClick()
+                else -> btnSiToggle.performClick()
+            }
+            btnTbLang.text = "🌐 $next ▾"
+            syncTopLanguageButtons()
+        }
+
+        }
+
+            startActivity(intent)
+        }
+
+        syncTopLanguageButtons()
 
         
+        val kbPrefs = getSharedPreferences("shadow_kb_prefs", android.content.Context.MODE_PRIVATE)
         applyDynamicKeyboardHeight(view)
         val btnTopSi = view.findViewById<Button>(R.id.btn_top_select_si)
         val btnTopEn = view.findViewById<Button>(R.id.btn_top_select_en)
@@ -722,7 +753,7 @@ class ShadowIME : InputMethodService() {
             if (!isSinhalaMode) {
                 btnSiToggle.performClick()
             }
-            prefs.edit().putString("pref_language_selection", "Sinhala").putString("pref_kb_lang", "Sinhala").apply()
+            kbPrefs.edit().putString("pref_language_selection", "Sinhala").putString("pref_kb_lang", "Sinhala").apply()
             syncTopLanguageButtons()
         }
 
@@ -730,7 +761,7 @@ class ShadowIME : InputMethodService() {
             if (isSinhalaMode) {
                 btnEnMode.performClick()
             }
-            prefs.edit().putString("pref_language_selection", "English").putString("pref_kb_lang", "English").apply()
+            kbPrefs.edit().putString("pref_language_selection", "English").putString("pref_kb_lang", "English").apply()
             syncTopLanguageButtons()
         }
 
@@ -749,8 +780,8 @@ class ShadowIME : InputMethodService() {
             }
         }
 
-        fun insertTextNow(txt: String) {
-            currentInputConnection?.commitText(txt, 1)
+        fun insertTextNow(txtVal: String) {
+            currentInputConnection?.commitText(txtVal, 1)
         }
 
         view.findViewById<Button>(R.id.btn_emoji_heart)?.setOnClickListener { insertTextNow("❤️") }
@@ -758,9 +789,7 @@ class ShadowIME : InputMethodService() {
         view.findViewById<Button>(R.id.btn_emoji_love)?.setOnClickListener { insertTextNow("😍") }
         view.findViewById<Button>(R.id.btn_emoji_fire)?.setOnClickListener { insertTextNow("🔥") }
 
-        btnTbGif?.setOnClickListener {
-            insertTextNow("✨🔥")
-        }
+        btnTbGif?.setOnClickListener { insertTextNow("✨🔥") }
 
         btnTbCopy?.setOnClickListener {
             val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
@@ -768,19 +797,19 @@ class ShadowIME : InputMethodService() {
             if (!clipTxt.isNullOrEmpty()) {
                 insertTextNow(clipTxt)
             } else {
-                val savedNote = prefs.getString("saved_quick_note", "") ?: ""
+                val savedNote = kbPrefs.getString("saved_quick_note", "") ?: ""
                 if (savedNote.isNotEmpty()) insertTextNow(savedNote)
             }
         }
 
         btnTbLang?.setOnClickListener {
-            val current = prefs.getString("pref_language_selection", "English + සිංහල (Both)") ?: "English + සිංහල (Both)"
+            val current = kbPrefs.getString("pref_language_selection", "English + සිංහල (Both)") ?: "English + සිංහල (Both)"
             val next = when (current) {
                 "English" -> "සිංහල"
                 "සිංහල" -> "English + සිංහල (Both)"
                 else -> "English"
             }
-            prefs.edit().putString("pref_language_selection", next).putString("pref_kb_lang", next).apply()
+            kbPrefs.edit().putString("pref_language_selection", next).putString("pref_kb_lang", next).apply()
             when (next) {
                 "සිංහල" -> if (!isSinhalaMode) btnSiToggle.performClick()
                 "English" -> if (isSinhalaMode) btnEnMode.performClick()
@@ -1305,7 +1334,7 @@ class ShadowIME : InputMethodService() {
         if (trimmed.isEmpty()) return ""
         val capitalized = trimmed.replaceFirstChar { it.uppercase() }
         return if (capitalized.last() in listOf('.', '!', '?')) capitalized else "$capitalized."
-    }
+    
 
     private fun buildQuickAutoReply(incoming: String): String {
         val lower = incoming.lowercase()
@@ -1315,8 +1344,8 @@ class ShadowIME : InputMethodService() {
             lower.contains("hi") || lower.contains("hello") || lower.contains("ayubowan") ->
                 "ආයුබෝවන්! කොහොමද?"
             else -> "හරි, තේරුණා 👍"
-        }
-    }
+        
+    
 
     private fun triggerQuickFeatureAction(actionName: String) {
         val ic = currentInputConnection ?: return
@@ -1328,9 +1357,9 @@ class ShadowIME : InputMethodService() {
                 val prefs = getSharedPreferences("shadow_kb_prefs", android.content.Context.MODE_PRIVATE)
                 val nextVal = !prefs.getBoolean("pref_incognito_mode", false)
                 prefs.edit().putBoolean("pref_incognito_mode", nextVal).apply()
-            }
-        }
-    }
+            
+        
+    
 
 
     private fun applyDynamicKeyboardHeight(rootView: android.view.View) {
@@ -1344,7 +1373,7 @@ class ShadowIME : InputMethodService() {
             val lp = row.layoutParams ?: return
             lp.height = (baseDp * heightScale * density).toInt().coerceAtLeast((34 * density).toInt())
             row.layoutParams = lp
-        }
+        
 
         scaleRow(R.id.row_numbers, 42)
         scaleRow(R.id.row_1, 54)
@@ -1352,6 +1381,5 @@ class ShadowIME : InputMethodService() {
         scaleRow(R.id.row_3, 54)
         scaleRow(R.id.row_bottom, 54)
         rootView.requestLayout()
-    }
+    
 
-}
