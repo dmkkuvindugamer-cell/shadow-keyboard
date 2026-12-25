@@ -583,6 +583,8 @@ class StudioActivity : AppCompatActivity() {
     }
 
     private fun handleQuickTab(tab: String) {
+        prefs.edit().putString("pref_active_studio_tab", tab).apply()
+        syncPrefsToKeyboard()
         when (tab) {
             "RGB Studio" -> startActivity(Intent(this, RgbStudioActivity::class.java))
             "Theme Creator" -> showOptionPicker("Theme Creator", "pref_theme_id", listOf("Shadow Obsidian", "Crimson Pulse", "Cyber Neon"))

@@ -541,4 +541,17 @@ class ShadowIME : InputMethodService() {
         } catch (_: Exception) {
         }
     }
+
+    private fun applyStudioTabSync() {
+        try {
+            val activeTab = kbPrefs.getString("pref_active_studio_tab", "RGB Studio") ?: "RGB Studio"
+            val rgbMode = kbPrefs.getString("pref_rgb_mode", "Rainbow Wave") ?: "Rainbow Wave"
+            val brightness = kbPrefs.getInt("pref_rgb_brightness", 100)
+            val fontStyle = kbPrefs.getString("pref_font_style", "Basic - Sans serif") ?: "Basic - Sans serif"
+            if (::tvStatus.isInitialized) {
+                tvStatus.text = "$activeTab • $rgbMode ($brightness%) • $fontStyle"
+            }
+        } catch (_: Exception) {
+        }
+    }
 }
