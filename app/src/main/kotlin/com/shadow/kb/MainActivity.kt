@@ -508,4 +508,19 @@ class MainActivity : AppCompatActivity() {
             setStroke(3, Color.parseColor(strokeHex))
         }
     }
+
+    private fun openKeyboardSettingsAndSync() {
+        try {
+            getSharedPreferences("shadow_kb_prefs", MODE_PRIVATE)
+                .edit()
+                .putLong("pref_last_settings_sync", System.currentTimeMillis())
+                .apply()
+            sendBroadcast(Intent("com.shadow.kb.ACTION_SYNC_PREFS").apply {
+                setPackage(packageName)
+            })
+            startActivity(Intent(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS))
+        } catch (_: Exception) {
+            Toast.makeText(this, "Open Android Settings > Languages & Input > On-screen keyboard", Toast.LENGTH_SHORT).show()
+        }
+    }
 }

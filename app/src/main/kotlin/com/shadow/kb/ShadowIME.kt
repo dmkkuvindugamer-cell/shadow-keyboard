@@ -530,4 +530,15 @@ class ShadowIME : InputMethodService() {
             setPadding(8, 6, 8, 6)
         }
     }
+
+    private fun reloadShadowKeyboardSettings() {
+        try {
+            val theme = kbPrefs.getString("pref_theme_id", "Shadow Obsidian") ?: "Shadow Obsidian"
+            val font = kbPrefs.getString("pref_font_style", "Basic - Sans serif") ?: "Basic - Sans serif"
+            if (::tvStatus.isInitialized) {
+                tvStatus.text = "$theme • $font"
+            }
+        } catch (_: Exception) {
+        }
+    }
 }
