@@ -9,16 +9,17 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
-import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 
 class MainActivity : AppCompatActivity() {
 
@@ -28,12 +29,13 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        renderHomeScreen()
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        renderFullHomeScreen()
     }
 
     override fun onResume() {
         super.onResume()
-        renderHomeScreen()
+        renderFullHomeScreen()
     }
 
     private fun isShadowImeEnabled(): Boolean {
@@ -45,25 +47,32 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun renderHomeScreen() {
+    private fun renderFullHomeScreen() {
         val accentHex = safeHex(prefs.getString("pref_rgb_accent_hex", "#FF2A3C"))
         val enabled = isShadowImeEnabled()
 
-        val scroll = ScrollView(this).apply {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.parseColor("#060103"))
-            isFillViewport = true
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
+            setPadding(dp(12), dp(12), dp(12), dp(12))
         }
 
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(14), dp(14), dp(22))
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            val sysBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(
+                dp(12) + sysBars.left,
+                dp(10) + sysBars.top,
+                dp(12) + sysBars.right,
+                dp(10) + sysBars.bottom
+            )
+            insets
         }
 
-        // Top Bar: Menu + SHADOW KEYBOARD + ULTIMATE PRO badge
+        // 1. Top Header
         val topRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -72,11 +81,12 @@ class MainActivity : AppCompatActivity() {
             text = "☰"
             setTextColor(Color.WHITE)
             textSize = spScale(15f)
-            background = cardBg("#6B1622", "#170307", 12f, 2)
-            setOnClickListener {
-                startActivity(Intent(this@MainActivity, StudioActivity::class.java))
-            }
-        }, LinearLayout.LayoutParams(dp(44), dp(44)))
+            minWidth = 0
+            minimumWidth = 0
+            setPadding(0, 0, 0, 0)
+            background = cardBg("#6B1622", "#170307", dp(10).toFloat(), dp(2))
+            setOnClickListener { startActivity(Intent(this@MainActivity, StudioActivity::class.java)) }
+        }, LinearLayout.LayoutParams(dp(42), dp(42)))
 
         val titleCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -85,14 +95,14 @@ class MainActivity : AppCompatActivity() {
         titleCol.addView(TextView(this).apply {
             text = "SHADOW KEYBOARD"
             setTextColor(Color.parseColor("#FF2A3C"))
-            textSize = spScale(20f)
+            textSize = spScale(19f)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
         })
         titleCol.addView(TextView(this).apply {
             text = "TYPE LIKE A LEGEND"
             setTextColor(Color.LTGRAY)
-            textSize = spScale(9.5f)
+            textSize = spScale(9f)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
         })
@@ -104,12 +114,13 @@ class MainActivity : AppCompatActivity() {
             textSize = spScale(8.5f)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            setPadding(8, 6, 8, 6)
-            background = cardBg("#D4A017", "#1D1304", 12f, 2)
+            setPadding(dp(7), dp(4), dp(7), dp(4))
+            background = cardBg("#D4A017", "#1D1304", dp(10).toFloat(), dp(2))
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        root.addView(topRow)
 
-        // Status Banner ("Keyboard Enabled / Ready to type!") + "⚡ Quick Test >"
+        root.addView(topRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+
+        // 2. Status Banner + Quick Test
         val statusRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -117,8 +128,8 @@ class MainActivity : AppCompatActivity() {
         val statusCard = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(12, 10, 12, 10)
-            background = cardBg(accentHex, "#160408", 18f, 3)
+            setPadding(dp(10), dp(6), dp(10), dp(6))
+            background = cardBg(accentHex, "#160408", dp(14).toFloat(), dp(2))
             setOnClickListener {
                 try {
                     startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
@@ -129,15 +140,15 @@ class MainActivity : AppCompatActivity() {
         statusCard.addView(TextView(this).apply {
             text = if (enabled) "✓" else "!"
             setTextColor(Color.parseColor("#00E676"))
-            textSize = spScale(17f)
+            textSize = spScale(16f)
             typeface = Typeface.DEFAULT_BOLD
-            setPadding(0, 0, 10, 0)
+            setPadding(0, 0, dp(8), 0)
         })
         val stCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         stCol.addView(TextView(this).apply {
             text = if (enabled) "Keyboard Enabled" else "Enable Shadow KB"
             setTextColor(Color.parseColor("#00E676"))
-            textSize = spScale(12.5f)
+            textSize = spScale(12f)
             typeface = Typeface.DEFAULT_BOLD
         })
         stCol.addView(TextView(this).apply {
@@ -148,29 +159,32 @@ class MainActivity : AppCompatActivity() {
         statusCard.addView(stCol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
         val quickTestBtn = Button(this).apply {
-            text = "⚡ Quick Test >"
+            text = "⚡ QUICK TEST >"
             setTextColor(Color.WHITE)
             textSize = spScale(10.5f)
             typeface = Typeface.DEFAULT_BOLD
-            background = cardBg("#FF2A3C", "#4A0712", 16f, 2)
+            minWidth = 0
+            minimumWidth = 0
+            setPadding(dp(4), dp(2), dp(4), dp(2))
+            background = cardBg("#FF2A3C", "#4A0712", dp(14).toFloat(), dp(2))
             setOnClickListener { showQuickTestDialog() }
         }
         statusRow.addView(
             statusCard,
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.3f).apply { rightMargin = 8 }
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.25f).apply { rightMargin = dp(8) }
         )
         statusRow.addView(
             quickTestBtn,
-            LinearLayout.LayoutParams(0, dp(48), 0.85f)
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.9f)
         )
         root.addView(
             statusRow,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = 12
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 0.85f).apply {
+                topMargin = dp(8)
             }
         )
 
-        // 2-Column Home Cards matching screenshot
+        // 3. 2-Column Feature Grid filling screen height proportionally
         val pairs = listOf(
             ("⌨" to "Keyboard Manager" to "Setup & Customize") to ("🎨" to "Theme Store" to "Download Themes"),
             ("🌈" to "RGB Studio" to "Create RGB Effects") to ("🤖" to "AI Studio" to "Smart AI Tools"),
@@ -183,37 +197,38 @@ class MainActivity : AppCompatActivity() {
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             row.addView(
                 homeTile(left.first.first, left.first.second, left.second, accentHex),
-                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = 6 }
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { rightMargin = dp(6) }
             )
             row.addView(
                 homeTile(right.first.first, right.first.second, right.second, accentHex),
-                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = 6 }
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { leftMargin = dp(6) }
             )
             root.addView(
                 row,
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    topMargin = 8
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f).apply {
+                    topMargin = dp(6)
                 }
             )
         }
 
-        // Privacy Center Wide Card
+        // 4. Privacy Center Row
         root.addView(
             homeTile("🛡", "Privacy Center", "Your Data, Your Control", accentHex),
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = 8
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f).apply {
+                topMargin = dp(6)
             }
         )
 
-        // Stats + Shadow PRO Row
+        // 5. Stats + Shadow PRO Row
         val statsProRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
         val statsBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(10, 10, 10, 10)
-            background = cardBg("#8A1C2A", "#150408", 16f, 2)
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8), dp(6), dp(8), dp(6))
+            background = cardBg("#8A1C2A", "#150408", dp(14).toFloat(), dp(2))
         }
         statsBox.addView(TextView(this).apply {
             text = "📊 Your Stats"
@@ -223,7 +238,7 @@ class MainActivity : AppCompatActivity() {
         })
         val numsRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(0, 4, 0, 0)
+            setPadding(0, dp(2), 0, 0)
         }
         listOf("12.5K" to "Total Taps", "98%" to "Accuracy", "48" to "Rewards").forEach { (v, lbl) ->
             val c = LinearLayout(this).apply {
@@ -248,59 +263,61 @@ class MainActivity : AppCompatActivity() {
         val proBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(8, 10, 8, 10)
-            background = cardBg("#D4A017", "#1F1203", 16f, 2)
+            setPadding(dp(6), dp(6), dp(6), dp(6))
+            background = cardBg("#D4A017", "#1F1203", dp(14).toFloat(), dp(2))
         }
         proBox.addView(TextView(this).apply {
             text = "👑 Shadow PRO"
             setTextColor(Color.parseColor("#FFD166"))
-            textSize = spScale(11.5f)
+            textSize = spScale(11f)
             typeface = Typeface.DEFAULT_BOLD
         })
         proBox.addView(Button(this).apply {
-            text = "Upgrade Now >"
+            text = "UPGRADE NOW >"
             setTextColor(Color.WHITE)
-            textSize = spScale(9.5f)
+            textSize = spScale(9f)
             typeface = Typeface.DEFAULT_BOLD
-            background = cardBg("#FF9F1C", "#4A2703", 10f, 1)
+            minWidth = 0
+            minimumWidth = 0
+            setPadding(dp(2), dp(2), dp(2), dp(2))
+            background = cardBg("#FF9F1C", "#4A2703", dp(8).toFloat(), dp(1))
             setOnClickListener {
                 Toast.makeText(this@MainActivity, "Shadow PRO Active", Toast.LENGTH_SHORT).show()
             }
-        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(34)).apply { topMargin = 4 })
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(28)).apply { topMargin = dp(4) })
 
         statsProRow.addView(
             statsBox,
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.25f).apply { rightMargin = 8 }
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.25f).apply { rightMargin = dp(8) }
         )
         statsProRow.addView(
             proBox,
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.9f)
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.95f)
         )
         root.addView(
             statsProRow,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = 10
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1.15f).apply {
+                topMargin = dp(6)
             }
         )
 
-        // Bottom Navigation: Home | Keyboard | Studio | Store | Profile
+        // 6. Bottom Navigation Bar
         root.addView(
             buildBottomBar("Home", accentHex),
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = 12
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 0.95f).apply {
+                topMargin = dp(6)
             }
         )
 
-        scroll.addView(root)
-        setContentView(scroll)
+        setContentView(root)
     }
 
     private fun homeTile(icon: String, title: String, sub: String, strokeHex: String): LinearLayout {
         return LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(10, 10, 10, 10)
-            background = cardBg(strokeHex, "#140307", 16f, 2)
+            setPadding(dp(8), dp(4), dp(8), dp(4))
+            background = cardBg(strokeHex, "#140307", dp(13).toFloat(), dp(2))
             setOnClickListener {
                 when (title) {
                     "Keyboard Manager" -> {
@@ -327,14 +344,14 @@ class MainActivity : AppCompatActivity() {
 
             addView(TextView(this@MainActivity).apply {
                 text = icon
-                textSize = spScale(17f)
-                setPadding(0, 0, 8, 0)
+                textSize = spScale(15f)
+                setPadding(0, 0, dp(6), 0)
             })
             val col = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL }
             col.addView(TextView(this@MainActivity).apply {
                 text = title
                 setTextColor(Color.WHITE)
-                textSize = spScale(11.5f)
+                textSize = spScale(11f)
                 typeface = Typeface.DEFAULT_BOLD
             })
             col.addView(TextView(this@MainActivity).apply {
@@ -346,7 +363,7 @@ class MainActivity : AppCompatActivity() {
             addView(TextView(this@MainActivity).apply {
                 text = "›"
                 setTextColor(Color.WHITE)
-                textSize = spScale(15f)
+                textSize = spScale(14f)
             })
         }
     }
@@ -354,8 +371,9 @@ class MainActivity : AppCompatActivity() {
     private fun buildBottomBar(activeTab: String, strokeHex: String): LinearLayout {
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(6, 8, 6, 8)
-            background = cardBg("#6B1622", "#110205", 18f, 2)
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+            background = cardBg("#6B1622", "#110205", dp(14).toFloat(), dp(2))
         }
         val tabs = listOf(
             "🏠" to "Home",
@@ -369,13 +387,13 @@ class MainActivity : AppCompatActivity() {
             val item = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                setPadding(4, 6, 4, 6)
+                setPadding(dp(2), dp(2), dp(2), dp(2))
                 if (isSel) {
-                    background = cardBg(strokeHex, "#2B060D", 14f, 2)
+                    background = cardBg(strokeHex, "#2B060D", dp(11).toFloat(), dp(2))
                 }
                 setOnClickListener {
                     when (name) {
-                        "Home" -> renderHomeScreen()
+                        "Home" -> renderFullHomeScreen()
                         "Keyboard" -> {
                             try {
                                 val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
@@ -391,18 +409,18 @@ class MainActivity : AppCompatActivity() {
             }
             item.addView(TextView(this).apply {
                 text = ic
-                textSize = spScale(12.5f)
+                textSize = spScale(12f)
                 gravity = Gravity.CENTER
             })
             item.addView(TextView(this).apply {
                 text = name
                 setTextColor(if (isSel) Color.WHITE else Color.LTGRAY)
-                textSize = spScale(9.5f)
+                textSize = spScale(9f)
                 typeface = if (isSel) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
                 gravity = Gravity.CENTER
             })
-            bar.addView(item, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                if (idx > 0) leftMargin = 4
+            bar.addView(item, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply {
+                if (idx > 0) leftMargin = dp(3)
             })
         }
         return bar
@@ -414,7 +432,7 @@ class MainActivity : AppCompatActivity() {
             setTextColor(Color.WHITE)
             setHintTextColor(Color.LTGRAY)
             setBackgroundColor(Color.parseColor("#1D050A"))
-            setPadding(20, 18, 20, 18)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
         }
         AlertDialog.Builder(this)
             .setTitle("⚡ Quick Keyboard Test")
@@ -442,6 +460,19 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun dp(value: Int): Int {
+        val density = resources.displayMetrics.density
+        val widthDp = resources.configuration.screenWidthDp.coerceAtLeast(320)
+        val scale = (widthDp / 390f).coerceIn(0.82f, 1.3f)
+        return Math.round(value * density * scale)
+    }
+
+    private fun spScale(baseSp: Float): Float {
+        val widthDp = resources.configuration.screenWidthDp.coerceAtLeast(320)
+        val scale = (widthDp / 390f).coerceIn(0.85f, 1.25f)
+        return baseSp * scale
+    }
+
     private fun cardBg(strokeHex: String, fillHex: String, radius: Float, strokeW: Int): GradientDrawable {
         return GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
@@ -449,17 +480,5 @@ class MainActivity : AppCompatActivity() {
             setColor(Color.parseColor(fillHex))
             setStroke(strokeW, Color.parseColor(strokeHex))
         }
-    }
-    private fun dp(value: Int): Int {
-        val density = resources.displayMetrics.density
-        val widthDp = resources.configuration.screenWidthDp.coerceAtLeast(320)
-        val scaleFactor = (widthDp / 390f).coerceIn(0.82f, 1.35f)
-        return Math.round(value * density * scaleFactor)
-    }
-
-    private fun spScale(baseSp: Float): Float {
-        val widthDp = resources.configuration.screenWidthDp.coerceAtLeast(320)
-        val scaleFactor = (widthDp / 390f).coerceIn(0.85f, 1.25f)
-        return baseSp * scaleFactor
     }
 }
