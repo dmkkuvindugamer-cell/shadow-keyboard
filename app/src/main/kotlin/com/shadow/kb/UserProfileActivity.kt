@@ -202,40 +202,46 @@ class UserProfileActivity : AppCompatActivity() {
         }
 
         // Menu List Rows
-        listOf(
-            "🎨" to ("My Themes" to "6 Owned"),
-            "🎛" to ("My Presets" to "3 Saved"),
-            "🏆" to ("Achievements" to "12 / 30"),
-            "🎁" to ("Daily Rewards" to "Ready"),
-            "☁" to ("Cloud Backup" to "Synced"),
-            "⚙" to ("Settings" to ""),
-            "🛡" to ("Privacy" to ""),
-            "🎧" to ("Help and Support" to ""),
-            "ℹ" to ("About" to "v2.4.1")
-        ).forEach { (ic, pair) ->
+        data class ProfileRowItem(val icon: String, val label: String, val badge: String)
+        val profileRows = listOf(
+            ProfileRowItem("🎨", "My Themes", "6 Owned"),
+            ProfileRowItem("🎛", "My Presets", "3 Saved"),
+            ProfileRowItem("🏆", "Achievements", "12 / 30"),
+            ProfileRowItem("🎁", "Daily Rewards", "Ready"),
+            ProfileRowItem("☁", "Cloud Backup", "Synced"),
+            ProfileRowItem("⚙", "Settings", ""),
+            ProfileRowItem("🛡", "Privacy", ""),
+            ProfileRowItem("🎧", "Help and Support", ""),
+            ProfileRowItem("ℹ", "About", "v2.4.1")
+        )
+        profileRows.forEach { item ->
             val r = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(12), dp(10), dp(12), dp(10))
                 background = card("#5A131D", "#120206", dp(12).toFloat(), dp(1))
                 setOnClickListener {
-                    startActivity(Intent(this@UserProfileActivity, StudioActivity::class.java))
+                    if (item.label == "Settings") {
+                        startActivity(Intent(this@UserProfileActivity, SettingsActivity::class.java))
+                    } else {
+                        startActivity(Intent(this@UserProfileActivity, StudioActivity::class.java))
+                    }
                 }
             }
             r.addView(TextView(this).apply {
-                text = ic
+                text = item.icon
                 textSize = spScale(14f)
                 setPadding(0, 0, dp(10), 0)
             })
             r.addView(TextView(this).apply {
-                text = pair.first
+                text = item.label
                 setTextColor(Color.WHITE)
                 textSize = spScale(12f)
                 typeface = Typeface.DEFAULT_BOLD
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            if (pair.second.isNotEmpty()) {
+            if (item.badge.isNotEmpty()) {
                 r.addView(TextView(this).apply {
-                    text = pair.second
+                    text = item.badge
                     setTextColor(Color.parseColor("#00E676"))
                     textSize = spScale(10.5f)
                     typeface = Typeface.DEFAULT_BOLD
