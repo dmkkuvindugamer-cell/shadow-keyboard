@@ -341,8 +341,58 @@ class ShadowIME : InputMethodService() {
             val nextFont = fonts[nextIdx]
             kbPrefs.edit().putString("pref_font_style", nextFont).apply()
             tvStatus.text = "Font: $nextFont"
+            commitStyledText("Shadow")
         } catch (_: Exception) {
         }
+    }
+
+    private fun commitStyledText(rawText: String) {
+        val ic = currentInputConnection ?: return
+        val fontStyle = kbPrefs.getString("pref_font_style", "Basic - Sans serif") ?: "Basic - Sans serif"
+        val styled = stylizeTextForFont(rawText, fontStyle)
+        ic.commitText(styled, 1)
+    }
+
+    private fun stylizeTextForFont(input: String, fontStyle: String): String {
+        val key = fontStyle.lowercase()
+        return when {
+            "gothic" in key || "medieval" in key || "celtic" in key || "fraktur" in key ->
+                mapAlphabet(input, "𝔞𝔄","𝔟𝔅","𝔠ℭ","𝔡𝔇","𝔢𝔈","𝔣𝔉","𝔤𝔊","𝔥ℌ","𝔦ℑ","𝔧𝔍","𝔨𝔎","𝔩𝔏","𝔪𝔐","𝔫𝔑","𝔬𝔒","𝔭𝔓","𝔮𝔔","𝔯ℜ","𝔰𝔖","𝔱𝔗","𝔲𝔘","𝔳𝔙","𝔴𝔚","𝔵𝔛","𝔶𝔜","𝔷ℨ")
+            "script" in key || "calligraphy" in key || "handwritten" in key || "brush" in key ->
+                mapAlphabet(input, "𝒶𝒜","𝒷ℬ","𝒸𝒞","𝒹𝒟","ℯℰ","𝒻ℱ","ℊ𝒢","𝒽ℋ","𝒾ℐ","𝒿𝒥","𝓀𝒦","𝓁ℒ","𝓂ℳ","𝓃𝒩","ℴ𝒪","𝓅𝒫","𝓆𝒬","𝓇ℛ","𝓈𝒮","𝓉𝒯","𝓊𝒰","𝓋𝒱","𝓌𝒲","𝓍𝒳","𝓎𝒴","𝓏𝒵")
+            "techno" in key || "fixed width" in key || "sci-fi" in key || "lcd" in key ->
+                mapAlphabet(input, "𝚊𝙰","𝚋𝙱","𝚌𝙲","𝚍𝙳","𝚎𝙴","𝚏𝙵","𝚐𝙶","𝚑𝙷","𝚒𝙸","𝚓𝙹","𝚔𝙺","𝚕𝙻","𝚖𝙼","𝚗𝙽","𝚘𝙾","𝚙𝙿","𝚚𝚀","𝚛𝚁","𝚜𝚂","𝚝𝚃","𝚞𝚄","𝚟𝚅","𝚠𝚆","𝚡𝚇","𝚢𝚈","𝚣𝚉")
+            "bitmap" in key || "pixel" in key || "square" in key || "grid" in key ->
+                mapAlphabet(input, "🄰🅐","🄱🅑","🄲🅒","🄳🅓","🄴🅔","🄵🅕","🄶🅖","🄷🅗","🄸🅘","🄹🅙","🄺🅚","🄻🅛","🄼🅜","🄽🅝","🄾🅞","🄿🅟","🅀🅀","🅁🅡","🅂🅢","🅃🅣","🅄🅤","🅅🅥","🅆🅆","🅇🅧","🅈🅨","🅉🅩")
+            "fancy" in key || "cartoon" in key || "comic" in key || "groovy" in key || "retro" in key ->
+                mapAlphabet(input, "ⓐⒶ","ⓑⒷ","ⓒⒸ","ⓓⒹ","ⓔⒺ","ⓕⒻ","ⓖⒼ","ⓗⒽ","ⓘⒾ","ⓙⒿ","ⓚⓀ","ⓛⓁ","ⓜⓂ","ⓝⓃ","ⓞⓄ","ⓟⓅ","ⓠⓆ","ⓡⓇ","ⓢⓈ","ⓣⓉ","ⓤⓊ","ⓥⓋ","ⓦⓌ","ⓧⓍ","ⓨⓎ","ⓩⓏ")
+            "dingbats" in key || "alien" in key || "star" in key || "holiday" in key ->
+                input.map { ch -> if (ch == ' ') " ✦ " else ch.toString() }.joinToString("")
+            else -> input
+        }
+    }
+
+    private fun mapAlphabet(input: String, vararg pairs: String): String {
+        val lowerMap = HashMap<Char, String>()
+        val upperMap = HashMap<Char, String>()
+        for (i in pairs.indices) {
+            val lChar = ('a' + i)
+            val uChar = ('A' + i)
+            val p = pairs[i]
+            if (p.length >= 2) {
+                lowerMap[lChar] = p[0].toString()
+                upperMap[uChar] = p[1].toString()
+            }
+        }
+        val sb = StringBuilder()
+        for (ch in input) {
+            when {
+                lowerMap.containsKey(ch) -> sb.append(lowerMap[ch])
+                upperMap.containsKey(ch) -> sb.append(upperMap[ch])
+                else -> sb.append(ch)
+            }
+        }
+        return sb.toString()
     }
 
     private fun syncTopLanguageButtons() {
