@@ -453,6 +453,9 @@ ULTIMATE PRO"
                     Toast.makeText(this, "Open Input Settings", Toast.LENGTH_SHORT).show()
                 }
             }
+            "User Profile" -> {
+                startActivity(Intent(this, UserProfileActivity::class.java))
+            }
             else -> {
                 Toast.makeText(this, "$title opened", Toast.LENGTH_SHORT).show()
             }
