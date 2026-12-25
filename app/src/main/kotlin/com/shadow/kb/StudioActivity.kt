@@ -150,9 +150,7 @@ class StudioActivity : AppCompatActivity() {
             typeface = Typeface.DEFAULT_BOLD
         })
         panel.addView(TextView(this).apply {
-            text = "Theme: $theme • RGB: $rgb • Font: $font
-Sound: $sound • Wallpaper: $wallpaper
-Toolbar: $toolbarOrder • Gaming: ${if (gaming) "ON" else "OFF"}"
+            text = "Theme: $theme • RGB: $rgb • Font: $font\nSound: $sound • Wallpaper: $wallpaper\nToolbar: $toolbarOrder • Gaming: ${if (gaming)"ON" else "OFF"}"
             setTextColor(Color.WHITE)
             textSize = 12f
             setPadding(0, 6, 0, 10)
