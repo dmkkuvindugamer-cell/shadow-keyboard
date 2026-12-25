@@ -332,6 +332,19 @@ class ShadowIME : InputMethodService() {
         }
     }
 
+    private fun selectNextCatalogFont() {
+        try {
+            val fonts = FontCatalog.allFonts
+            if (fonts.isEmpty()) return
+            val current = kbPrefs.getString("pref_font_style", fonts.first()) ?: fonts.first()
+            val nextIdx = (fonts.indexOf(current) + 1) % fonts.size
+            val nextFont = fonts[nextIdx]
+            kbPrefs.edit().putString("pref_font_style", nextFont).apply()
+            tvStatus.text = "Font: $nextFont"
+        } catch (_: Exception) {
+        }
+    }
+
     private fun syncTopLanguageButtons() {
         btnTbLang?.text = if (isSinhalaMode) "සිං" else "EN"
         btnSpace?.text = if (isSinhalaMode) "SPACE • සිං" else "SPACE"

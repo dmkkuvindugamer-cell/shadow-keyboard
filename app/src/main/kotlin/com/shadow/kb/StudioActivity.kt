@@ -197,11 +197,7 @@ Toolbar: $toolbarOrder • Gaming: ${if (gaming) "ON" else "OFF"}"
                 "pref_sound_pack",
                 listOf("Mechanical Click", "Soft Thock", "Cyber Beep", "Silent")
             )
-            "🔤 Font Studio" -> showChoiceDialog(
-                title,
-                "pref_font_style",
-                listOf("Bold Neon", "Clean Sans", "Mono Tech", "Italic Shadow")
-            )
+            "🔤 Font Studio" -> showFontCategoryDialog(title)
             "🤖 AI Studio" -> {
                 val cur = prefs.getString("pref_ai_tone", "Smart & Concise") ?: "Smart & Concise"
                 showChoiceDialog(title, "pref_ai_tone", listOf("Smart & Concise", "Friendly", "Formal", "Sinhala + English"))
