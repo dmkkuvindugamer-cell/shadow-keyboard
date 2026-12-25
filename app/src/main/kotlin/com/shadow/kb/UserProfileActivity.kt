@@ -1,22 +1,25 @@
 package com.shadow.kb
 
-import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.Button
-import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.ScrollView
-import android.widget.Switch
 import android.widget.TextView
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 
 class UserProfileActivity : AppCompatActivity() {
 
@@ -26,368 +29,337 @@ class UserProfileActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        renderProfile()
+        enableFullScreen()
+        render()
     }
 
-    private fun renderProfile() {
-        val username = prefs.getString("pref_username", "ShadowLegend") ?: "ShadowLegend"
-        val userId = prefs.getString("pref_user_id", "SHD-804921") ?: "SHD-804921"
-        val isPro = prefs.getBoolean("pref_is_pro", false)
-        val rewardPoints = prefs.getInt("pref_reward_points", 470)
-        val achievementsCount = prefs.getInt("pref_achievements_count", 12)
-        val myThemes = prefs.getString("pref_my_themes", "Shadow Obsidian, Crimson Pulse") ?: "Shadow Obsidian"
-        val myRgbPresets = prefs.getString("pref_my_rgb_presets", "Breathing #FF2A3C, Color Cycle") ?: "Breathing #FF2A3C"
-        val favouriteItems = prefs.getString("pref_favourite_items", "🔥, ✨, Shadow Signature") ?: "🔥"
-        val totalTaps = prefs.getString("pref_stat_taps", "12.5K") ?: "12.5K"
-        val accuracy = prefs.getString("pref_stat_accuracy", "98%") ?: "98%"
-        val lastBackup = prefs.getString("pref_last_backup", "Synced Today • Cloud Ready") ?: "Synced Today"
-        val twoFactorEnabled = prefs.getBoolean("pref_2fa_enabled", true)
+    private fun enableFullScreen() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            window.attributes.layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
+        val ctrl = WindowInsetsControllerCompat(window, window.decorView)
+        ctrl.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+    }
 
-        val scroll = ScrollView(this).apply {
-            setBackgroundColor(Color.parseColor("#070204"))
-            layoutParams = ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-            )
+    private fun render() {
+        val accentHex = safeHex(prefs.getString("pref_rgb_accent_hex", "#FF2A3C"))
+        val coins = prefs.getInt("pref_coins", 12450)
+
+        val outer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.parseColor("#060103"))
+            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(outer) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
         }
 
+        val scroll = ScrollView(this).apply { isFillViewport = true }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(20, 20, 20, 40)
+            setPadding(dp(12), dp(10), dp(12), dp(14))
         }
 
-        // Top Bar
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
         topBar.addView(Button(this).apply {
-            text = "← Back"
+            text = "<"
             setTextColor(Color.WHITE)
-            textSize = 12f
-            background = neonBox("#FF2A3C", "#160408", 14f)
-            setOnClickListener { finish() }
-        })
-        topBar.addView(TextView(this).apply {
-            text = "USER PROFILE"
-            setTextColor(Color.WHITE)
-            textSize = 19f
-            typeface = Typeface.DEFAULT_BOLD
-            setPadding(16, 0, 0, 0)
-        })
-        root.addView(topBar)
-
-        // 1. Profile Photo, 2. Username, 3. User ID, 4. Shadow PRO Status
-        val identityCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(20, 20, 20, 20)
-            background = neonBox("#FF2A3C", "#140407", 22f)
-        }
-
-        val avatarView = TextView(this).apply {
-            text = "🕶️"
-            textSize = 36f
-            gravity = Gravity.CENTER
+            textSize = spScale(16f)
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(Color.parseColor("#26060C"))
-                setStroke(4, Color.parseColor("#FF2A3C"))
+                setColor(Color.parseColor("#190409"))
+                setStroke(dp(2), Color.parseColor(accentHex))
             }
-        }
-        identityCard.addView(avatarView, LinearLayout.LayoutParams(140, 140))
+            setOnClickListener { finish() }
+        }, LinearLayout.LayoutParams(dp(42), dp(42)))
 
-        identityCard.addView(TextView(this).apply {
-            text = "👤 $username"
+        val tCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+        }
+        tCol.addView(TextView(this).apply {
+            text = "PROFILE"
             setTextColor(Color.WHITE)
-            textSize = 18f
+            textSize = spScale(19f)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            setPadding(0, 10, 0, 2)
         })
-        identityCard.addView(TextView(this).apply {
-            text = "🆔 ID: $userId"
+        tCol.addView(TextView(this).apply {
+            text = "• Account • Progress • Rewards •"
             setTextColor(Color.LTGRAY)
-            textSize = 12f
+            textSize = spScale(9.5f)
             gravity = Gravity.CENTER
         })
-        identityCard.addView(TextView(this).apply {
-            text = if (isPro) "👑 Shadow PRO: ACTIVE" else "👑 Shadow PRO: STANDARD (Tap to Toggle)"
-            setTextColor(if (isPro) Color.parseColor("#FFD600") else Color.parseColor("#FF6B78"))
-            textSize = 13f
-            typeface = Typeface.DEFAULT_BOLD
+        topBar.addView(tCol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        topBar.addView(TextView(this).apply {
+            text = "👑"
+            textSize = spScale(20f)
             gravity = Gravity.CENTER
-            setPadding(0, 8, 0, 0)
-            setOnClickListener {
-                prefs.edit().putBoolean("pref_is_pro", !isPro).apply()
-                renderProfile()
-            }
+        }, LinearLayout.LayoutParams(dp(42), dp(42)))
+        root.addView(topBar)
+
+        // User Banner Card
+        val userCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            background = card(accentHex, "#150307", dp(18).toFloat(), dp(2))
+        }
+        val uTop = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        uTop.addView(TextView(this).apply {
+            text = "🥷"
+            textSize = spScale(34f)
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(6), dp(12), dp(6))
+        })
+        val uInfo = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        uInfo.addView(TextView(this).apply {
+            text = "Shadow User"
+            setTextColor(Color.WHITE)
+            textSize = spScale(18f)
+            typeface = Typeface.DEFAULT_BOLD
+        })
+        val badges = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(4), 0, 0)
+        }
+        badges.addView(TextView(this).apply {
+            text = "👑 PRO"
+            setTextColor(Color.parseColor("#FFD166"))
+            textSize = spScale(9.5f)
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(dp(8), dp(2), dp(8), dp(2))
+            background = card("#D4A017", "#2A1803", dp(8).toFloat(), dp(1))
+        })
+        badges.addView(TextView(this).apply {
+            text = "Level 12"
+            setTextColor(Color.WHITE)
+            textSize = spScale(9.5f)
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(dp(8), dp(2), dp(8), dp(2))
+            background = card("#FF2A3C", "#3A060E", dp(8).toFloat(), dp(1))
+        }.apply { (layoutParams as? ViewGroup.MarginLayoutParams)?.leftMargin = dp(6) })
+        uInfo.addView(badges)
+        uTop.addView(uInfo)
+        userCard.addView(uTop)
+
+        val xpRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(10), 0, dp(4))
+        }
+        xpRow.addView(TextView(this).apply {
+            text = "XP"
+            setTextColor(Color.LTGRAY)
+            textSize = spScale(10f)
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        xpRow.addView(TextView(this).apply {
+            text = "2,340 / 3,000 XP"
+            setTextColor(Color.WHITE)
+            textSize = spScale(10.5f)
+            typeface = Typeface.DEFAULT_BOLD
+        })
+        userCard.addView(xpRow)
+        userCard.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 3000
+            progress = 2340
+        })
+        userCard.addView(TextView(this).apply {
+            text = "660 XP to Level 13"
+            setTextColor(Color.LTGRAY)
+            textSize = spScale(9.5f)
+            setPadding(0, dp(4), 0, 0)
+        })
+        root.addView(userCard, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(10)
         })
 
-        root.addView(
-            identityCard,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = 14
-            }
+        // 2-Column Profile Stat Tiles
+        val statPairs = listOf(
+            ("🪙", "$coins", "Coins") to ("💎", "28", "Gems"),
+            ("⌨", "45,320", "Total Taps") to ("🎯", "96%", "Accuracy"),
+            ("⚡", "68 WPM", "Typing Speed") to ("🔥", "7", "Day Streak")
         )
-
-        // 5. Reward Points & 6. Achievements Row
-        val rewardsRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-        }
-        rewardsRow.addView(
-            infoTile("💎 Reward Points", "$rewardPoints PTS", "Earn via typing & rewards") {
-                val nextPts = rewardPoints + 25
-                prefs.edit().putInt("pref_reward_points", nextPts).apply()
-                renderProfile()
-            },
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = 6 }
-        )
-        rewardsRow.addView(
-            infoTile("🏆 Achievements", "$achievementsCount Unlocked", "Shadow Milestones") {
-                Toast.makeText(this, "$achievementsCount Shadow Achievements unlocked", Toast.LENGTH_SHORT).show()
-            },
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = 6 }
-        )
-        root.addView(
-            rewardsRow,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = 12
-            }
-        )
-
-        // 7. My Themes, 8. My RGB Presets, 9. Favourite Items
-        val collectionsCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(16, 16, 16, 16)
-            background = neonBox("#FF2A3C", "#140407", 20f)
-        }
-        collectionsCard.addView(detailRow("🎨 My Themes", myThemes))
-        collectionsCard.addView(detailRow("🌈 My RGB Presets", myRgbPresets))
-        collectionsCard.addView(detailRow("❤️ Favourite Items", favouriteItems))
-
-        val btnOpenRgb = Button(this).apply {
-            text = "Open RGB Studio & Presets"
-            setTextColor(Color.WHITE)
-            textSize = 12f
-            typeface = Typeface.DEFAULT_BOLD
-            background = neonBox("#FF2A3C", "#2A060D", 14f)
-            setOnClickListener {
-                startActivity(Intent(this@UserProfileActivity, RgbStudioActivity::class.java))
-            }
-        }
-        collectionsCard.addView(
-            btnOpenRgb,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = 10
-            }
-        )
-        root.addView(
-            collectionsCard,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = 12
-            }
-        )
-
-        // 10. Typing Statistics & 11. Cloud Backup Status
-        val statsBackupCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(16, 16, 16, 16)
-            background = neonBox("#FF2A3C", "#140407", 20f)
-        }
-        statsBackupCard.addView(detailRow("📊 Typing Statistics", "Taps: $totalTaps • Accuracy: $accuracy"))
-        statsBackupCard.addView(detailRow("☁️ Cloud Backup Status", lastBackup))
-
-        val btnBackupNow = Button(this).apply {
-            text = "Sync Cloud Backup Now"
-            setTextColor(Color.WHITE)
-            textSize = 12f
-            typeface = Typeface.DEFAULT_BOLD
-            background = neonBox("#FF2A3C", "#2A060D", 14f)
-            setOnClickListener {
-                val stamp = "Backed up just now • Secure"
-                prefs.edit().putString("pref_last_backup", stamp).apply()
-                Toast.makeText(this@UserProfileActivity, "Cloud backup updated", Toast.LENGTH_SHORT).show()
-                renderProfile()
-            }
-        }
-        statsBackupCard.addView(
-            btnBackupNow,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = 10
-            }
-        )
-        root.addView(
-            statsBackupCard,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = 12
-            }
-        )
-
-        // 12. Account Security & 13. Profile Settings
-        val settingsCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(16, 16, 16, 16)
-            background = neonBox("#FF2A3C", "#140407", 20f)
+        statPairs.forEach { (a, b) ->
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            row.addView(statTile(a.first, a.second, a.third, accentHex),
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(6) })
+            row.addView(statTile(b.first, b.second, b.third, accentHex),
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(6) })
+            root.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(8)
+            })
         }
 
-        val swSecurity = Switch(this).apply {
-            text = "🔐 Account Security (2FA & App Lock)"
-            setTextColor(Color.WHITE)
-            textSize = 13f
-            isChecked = twoFactorEnabled
-            setOnCheckedChangeListener { _, checked ->
-                prefs.edit().putBoolean("pref_2fa_enabled", checked).apply()
+        // Menu List Rows
+        listOf(
+            "🎨" to ("My Themes" to "6 Owned"),
+            "🎛" to ("My Presets" to "3 Saved"),
+            "🏆" to ("Achievements" to "12 / 30"),
+            "🎁" to ("Daily Rewards" to "Ready"),
+            "☁" to ("Cloud Backup" to "Synced"),
+            "⚙" to ("Settings" to ""),
+            "🛡" to ("Privacy" to ""),
+            "🎧" to ("Help and Support" to ""),
+            "ℹ" to ("About" to "v2.4.1")
+        ).forEach { (ic, pair) ->
+            val r = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(12), dp(10), dp(12), dp(10))
+                background = card("#5A131D", "#120206", dp(12).toFloat(), dp(1))
+                setOnClickListener {
+                    startActivity(Intent(this@UserProfileActivity, StudioActivity::class.java))
+                }
             }
-        }
-        settingsCard.addView(swSecurity)
-
-        val btnEditProfile = Button(this).apply {
-            text = "⚙️ Profile Settings (Edit Username)"
-            setTextColor(Color.WHITE)
-            textSize = 12f
-            typeface = Typeface.DEFAULT_BOLD
-            background = neonBox("#FF2A3C", "#24050B", 14f)
-            setOnClickListener { showEditUsernameDialog(username) }
-        }
-        settingsCard.addView(
-            btnEditProfile,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = 12
+            r.addView(TextView(this).apply {
+                text = ic
+                textSize = spScale(14f)
+                setPadding(0, 0, dp(10), 0)
+            })
+            r.addView(TextView(this).apply {
+                text = pair.first
+                setTextColor(Color.WHITE)
+                textSize = spScale(12f)
+                typeface = Typeface.DEFAULT_BOLD
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            if (pair.second.isNotEmpty()) {
+                r.addView(TextView(this).apply {
+                    text = pair.second
+                    setTextColor(Color.parseColor("#00E676"))
+                    textSize = spScale(10.5f)
+                    typeface = Typeface.DEFAULT_BOLD
+                    setPadding(0, 0, dp(6), 0)
+                })
             }
-        )
-        root.addView(
-            settingsCard,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = 12
-            }
-        )
-
-        // 14. Logout / Delete Account
-        val accountActionsRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
+            r.addView(TextView(this).apply {
+                text = "›"
+                setTextColor(Color.LTGRAY)
+                textSize = spScale(14f)
+            })
+            root.addView(r, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(6)
+            })
         }
-        val btnLogout = Button(this).apply {
-            text = "🚪 Logout"
-            setTextColor(Color.WHITE)
-            textSize = 12f
-            typeface = Typeface.DEFAULT_BOLD
-            background = neonBox("#FF2A3C", "#1C0409", 14f)
-            setOnClickListener {
-                Toast.makeText(this@UserProfileActivity, "Logged out of $username", Toast.LENGTH_SHORT).show()
-                finish()
-            }
-        }
-        val btnDelete = Button(this).apply {
-            text = "🗑️ Delete Account"
-            setTextColor(Color.parseColor("#FF6B78"))
-            textSize = 12f
-            typeface = Typeface.DEFAULT_BOLD
-            background = neonBox("#FF1E2D", "#2B0308", 14f)
-            setOnClickListener { confirmDeleteAccount() }
-        }
-        accountActionsRow.addView(
-            btnLogout,
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = 6 }
-        )
-        accountActionsRow.addView(
-            btnDelete,
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = 6 }
-        )
-        root.addView(
-            accountActionsRow,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = 14
-            }
-        )
 
         scroll.addView(root)
-        setContentView(scroll)
+        outer.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        outer.addView(bottomNav("Profile", accentHex), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(58)))
+        setContentView(outer)
     }
 
-    private fun infoTile(title: String, value: String, sub: String, onClick: () -> Unit): LinearLayout {
+    private fun statTile(ic: String, big: String, sub: String, strokeHex: String): LinearLayout {
         return LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(14, 14, 14, 14)
-            background = neonBox("#FF2A3C", "#140407", 18f)
-            setOnClickListener { onClick() }
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+            background = card(strokeHex, "#140307", dp(14).toFloat(), dp(2))
             addView(TextView(this@UserProfileActivity).apply {
-                text = title
-                setTextColor(Color.LTGRAY)
-                textSize = 12f
+                text = ic
+                textSize = spScale(20f)
+                setPadding(0, 0, dp(8), 0)
             })
-            addView(TextView(this@UserProfileActivity).apply {
-                text = value
+            val col = LinearLayout(this@UserProfileActivity).apply { orientation = LinearLayout.VERTICAL }
+            col.addView(TextView(this@UserProfileActivity).apply {
+                text = big
                 setTextColor(Color.WHITE)
-                textSize = 16f
+                textSize = spScale(15f)
                 typeface = Typeface.DEFAULT_BOLD
-                setPadding(0, 4, 0, 2)
             })
-            addView(TextView(this@UserProfileActivity).apply {
+            col.addView(TextView(this@UserProfileActivity).apply {
                 text = sub
-                setTextColor(Color.GRAY)
-                textSize = 10f
+                setTextColor(Color.LTGRAY)
+                textSize = spScale(9.5f)
             })
+            addView(col)
         }
     }
 
-    private fun detailRow(label: String, value: String): LinearLayout {
+    private fun bottomNav(active: String, strokeHex: String): LinearLayout {
         return LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(0, 6, 0, 6)
-            addView(TextView(this@UserProfileActivity).apply {
-                text = label
-                setTextColor(Color.parseColor("#FF5A68"))
-                textSize = 12f
-                typeface = Typeface.DEFAULT_BOLD
-            })
-            addView(TextView(this@UserProfileActivity).apply {
-                text = value
-                setTextColor(Color.WHITE)
-                textSize = 13f
-                setPadding(0, 2, 0, 0)
-            })
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(6), dp(4), dp(6), dp(4))
+            setBackgroundColor(Color.parseColor("#090204"))
+            listOf("🏠" to "Home", "⌨" to "Keyboard", "🎨" to "Studio", "🛒" to "Store", "👤" to "Profile").forEachIndexed { i, (ic, name) ->
+                val sel = name == active
+                val cell = LinearLayout(this@UserProfileActivity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
+                    if (sel) background = card(strokeHex, "#2B060D", dp(12).toFloat(), dp(2))
+                    setOnClickListener {
+                        when (name) {
+                            "Home" -> {
+                                startActivity(Intent(this@UserProfileActivity, MainActivity::class.java))
+                                finish()
+                            }
+                            "Keyboard" -> startActivity(Intent(this@UserProfileActivity, StudioActivity::class.java).apply {
+                                putExtra("studio_section", "keyboard")
+                            })
+                            "Studio" -> startActivity(Intent(this@UserProfileActivity, RgbStudioActivity::class.java))
+                            "Store" -> startActivity(Intent(this@UserProfileActivity, StudioActivity::class.java).apply {
+                                putExtra("studio_section", "store")
+                            })
+                            "Profile" -> render()
+                        }
+                    }
+                }
+                cell.addView(TextView(this@UserProfileActivity).apply {
+                    text = ic
+                    textSize = spScale(13f)
+                    gravity = Gravity.CENTER
+                })
+                cell.addView(TextView(this@UserProfileActivity).apply {
+                    text = name
+                    setTextColor(if (sel) Color.WHITE else Color.LTGRAY)
+                    textSize = spScale(9.5f)
+                    gravity = Gravity.CENTER
+                })
+                addView(cell, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply {
+                    if (i > 0) leftMargin = dp(4)
+                })
+            }
         }
     }
 
-    private fun showEditUsernameDialog(currentName: String) {
-        val input = EditText(this).apply {
-            setText(currentName)
-            setTextColor(Color.WHITE)
-            setBackgroundColor(Color.parseColor("#180509"))
-            setPadding(16, 16, 16, 16)
+    private fun safeHex(raw: String?): String {
+        val s = raw ?: "#FF2A3C"
+        return try {
+            Color.parseColor(s)
+            s
+        } catch (_: Exception) {
+            "#FF2A3C"
         }
-        AlertDialog.Builder(this)
-            .setTitle("⚙️ Edit Username")
-            .setView(input)
-            .setPositiveButton("Save") { _, _ ->
-                val updated = input.text.toString().trim().ifEmpty { "ShadowLegend" }
-                prefs.edit().putString("pref_username", updated).apply()
-                renderProfile()
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
     }
 
-    private fun confirmDeleteAccount() {
-        AlertDialog.Builder(this)
-            .setTitle("Delete Account?")
-            .setMessage("This will clear local profile data and preferences.")
-            .setPositiveButton("Delete") { _, _ ->
-                prefs.edit().clear().apply()
-                Toast.makeText(this, "Account data cleared", Toast.LENGTH_SHORT).show()
-                finish()
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
+    private fun dp(v: Int): Int {
+        val w = resources.configuration.screenWidthDp.coerceAtLeast(320)
+        val scale = (w / 390f).coerceIn(0.85f, 1.3f)
+        return Math.round(v * resources.displayMetrics.density * scale)
     }
 
-    private fun neonBox(strokeHex: String, fillHex: String, radius: Float): GradientDrawable {
+    private fun spScale(v: Float): Float {
+        val w = resources.configuration.screenWidthDp.coerceAtLeast(320)
+        val scale = (w / 390f).coerceIn(0.88f, 1.25f)
+        return v * scale
+    }
+
+    private fun card(strokeHex: String, fillHex: String, radius: Float, strokeW: Int): GradientDrawable {
         return GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = radius
             setColor(Color.parseColor(fillHex))
-            setStroke(3, Color.parseColor(strokeHex))
+            setStroke(strokeW, Color.parseColor(strokeHex))
         }
     }
 }

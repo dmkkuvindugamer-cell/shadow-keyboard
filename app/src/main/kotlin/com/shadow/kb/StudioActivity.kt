@@ -1,18 +1,17 @@
 package com.shadow.kb
 
-import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.Button
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.SeekBar
@@ -20,6 +19,10 @@ import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 
 class StudioActivity : AppCompatActivity() {
 
@@ -27,660 +30,651 @@ class StudioActivity : AppCompatActivity() {
         getSharedPreferences("shadow_kb_prefs", Context.MODE_PRIVATE)
     }
 
-    private val swatches = listOf(
-        "#FF1E2D", "#FF6D00", "#FFD600", "#00E676",
-        "#00B0FF", "#2979FF", "#AA00FF", "#FF1744"
-    )
+    private var section: String = "keyboard"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        renderStudioScreen()
+        enableFullScreen()
+        section = intent?.getStringExtra("studio_section") ?: "keyboard"
+        render()
     }
 
-    private fun renderStudioScreen() {
-        val brightness = prefs.getInt("pref_rgb_brightness", 100)
-        val speed = prefs.getInt("pref_rgb_speed", 75)
-        val effect = prefs.getString("pref_rgb_mode", "Rainbow Wave") ?: "Rainbow Wave"
-        val direction = prefs.getString("pref_rgb_direction", "Auto") ?: "Auto"
-        val accentHex = prefs.getString("pref_rgb_accent_hex", "#FF2A3C") ?: "#FF2A3C"
+    private fun enableFullScreen() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            window.attributes.layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
+        val ctrl = WindowInsetsControllerCompat(window, window.decorView)
+        ctrl.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+    }
 
-        val scroll = ScrollView(this).apply {
+    private fun render() {
+        if (section == "store") {
+            renderStoreScreen()
+        } else {
+            renderKeyboardSettingsScreen()
+        }
+    }
+
+    private fun renderKeyboardSettingsScreen() {
+        val accentHex = safeHex(prefs.getString("pref_rgb_accent_hex", "#FF2A3C"))
+        val layoutMode = prefs.getString("pref_layout_mode", "Normal") ?: "Normal"
+        val kbHeight = prefs.getInt("pref_kb_height", 45)
+        val keySize = prefs.getInt("pref_key_size", 60)
+        val keySpacing = prefs.getInt("pref_key_spacing", 40)
+        val bottomPad = prefs.getInt("pref_bottom_padding", 30)
+        val inputMode = prefs.getString("pref_input_mode", "sinhala") ?: "sinhala"
+        val longPress = prefs.getInt("pref_long_press_ms", 250)
+        val doubleSpace = prefs.getInt("pref_double_space_ms", 300)
+
+        val outer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.parseColor("#060103"))
-            layoutParams = ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-            )
+            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(outer) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
         }
 
+        val scroll = ScrollView(this).apply { isFillViewport = true }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(16, 16, 16, 28)
+            setPadding(dp(12), dp(10), dp(12), dp(14))
         }
 
-        // Top Bar: Back + SHADOW KEYBOARD (TYPE LIKE A LEGEND) + Settings
+        // Top Bar
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        topBar.addView(
-            iconCircleButton("<", accentHex, "#190409") { finish() },
-            LinearLayout.LayoutParams(92, 92)
-        )
+        topBar.addView(Button(this).apply {
+            text = "<"
+            setTextColor(Color.WHITE)
+            textSize = spScale(16f)
+            background = circleBg("#190409", accentHex, dp(2))
+            setOnClickListener { finish() }
+        }, LinearLayout.LayoutParams(dp(42), dp(42)))
 
-        val titleBox = LinearLayout(this).apply {
+        val titleCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
         }
-        titleBox.addView(TextView(this).apply {
-            text = "SHADOW KEYBOARD"
-            setTextColor(Color.parseColor("#FF2A3C"))
-            textSize = 20f
+        titleCol.addView(TextView(this).apply {
+            text = "KEYBOARD"
+            setTextColor(Color.WHITE)
+            textSize = spScale(19f)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
         })
-        titleBox.addView(TextView(this).apply {
-            text = "TYPE LIKE A LEGEND"
+        titleCol.addView(TextView(this).apply {
+            text = "Layout • Size • Behavior"
             setTextColor(Color.LTGRAY)
-            textSize = 10f
-            typeface = Typeface.DEFAULT_BOLD
+            textSize = spScale(10f)
             gravity = Gravity.CENTER
         })
-        topBar.addView(titleBox, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-
-        topBar.addView(
-            iconCircleButton("⚙", accentHex, "#190409") {
-                try {
-                    startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
-                } catch (_: Exception) {
-                    Toast.makeText(this, "Settings unavailable", Toast.LENGTH_SHORT).show()
-                }
-            },
-            LinearLayout.LayoutParams(92, 92)
-        )
+        topBar.addView(titleCol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        topBar.addView(TextView(this).apply {
+            text = "👑"
+            textSize = spScale(20f)
+            gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(dp(42), dp(42)))
         root.addView(topBar)
 
-        // Studio Hero Banner + Right Badge ("Your Creativity Without Limits!")
-        val heroRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        val studioBanner = LinearLayout(this).apply {
+        // Live Keyboard Preview Box
+        val previewBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(14, 12, 14, 12)
-            background = neonCard("#9D4EDD", "#190729", 18f)
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+            background = card(accentHex, "#130206", dp(18).toFloat(), dp(2))
         }
-        studioBanner.addView(TextView(this).apply {
-            text = "🎨 STUDIO"
-            setTextColor(Color.WHITE)
-            textSize = 17f
-            typeface = Typeface.DEFAULT_BOLD
+        previewBox.addView(miniKeysRow(listOf("1","2","3","4","5","6","7","8","9","0"), accentHex))
+        previewBox.addView(miniKeysRow(listOf("Q","W","E","R","T","Y","U","I","O","P"), accentHex).apply {
+            (layoutParams as? ViewGroup.MarginLayoutParams)?.topMargin = dp(4)
         })
-        studioBanner.addView(TextView(this).apply {
-            text = "Create • Customize • Express"
-            setTextColor(Color.parseColor("#E0C3FC"))
-            textSize = 11f
+        previewBox.addView(miniKeysRow(listOf("A","S","D","F","G","H","J","K","L"), accentHex).apply {
+            (layoutParams as? ViewGroup.MarginLayoutParams)?.topMargin = dp(4)
+        })
+        previewBox.addView(miniKeysRow(listOf("⇧","Z","X","C","V","B","N","M","⌫"), accentHex).apply {
+            (layoutParams as? ViewGroup.MarginLayoutParams)?.topMargin = dp(4)
+        })
+        val pBot = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        pBot.addView(miniCell("?123", accentHex, 0.9f))
+        pBot.addView(miniCell("😊", accentHex, 0.7f))
+        pBot.addView(miniCell("SHADOW", accentHex, 2.8f))
+        pBot.addView(miniCell(".", accentHex, 0.6f))
+        pBot.addView(miniCell("↵", accentHex, 0.9f))
+        previewBox.addView(pBot, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(4)
+})
+        root.addView(previewBox, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(10)
         })
 
-        val creativityBadge = TextView(this).apply {
-            text = "Your Creativity\nWithout Limits!"
+        // Layout Mode Selector
+        root.addView(TextView(this).apply {
+            text = "Layout Mode"
             setTextColor(Color.WHITE)
-            textSize = 11f
+            textSize = spScale(14f)
             typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
-            setPadding(10, 12, 10, 12)
-            background = neonCard("#FF2A3C", "#22040A", 16f)
-        }
-
-        heroRow.addView(
-            studioBanner,
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.3f).apply { rightMargin = 8 }
-        )
-        heroRow.addView(
-            creativityBadge,
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.9f)
-        )
-        root.addView(
-            heroRow,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = 12
-            }
-        )
-
-        // Quick Tabs Row: RGB Studio | Theme Creator | Wallpaper | More Tools
-        val quickTabs = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-        }
-        val tabDefs = listOf(
-            "RGB Studio" to "🌈",
-            "Theme Creator" to "🎨",
-            "Wallpaper" to "🖼",
-            "More Tools" to "⊞"
-        )
-        tabDefs.forEachIndexed { idx, (label, emo) ->
-            val tab = LinearLayout(this).apply {
+            setPadding(dp(2), dp(10), dp(2), dp(6))
+        })
+        val modesRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf(
+            "⌨" to "Normal",
+            "📱" to "One-Hand",
+            "🗗" to "Floating",
+            "⊞" to "Split",
+            "🎮" to "Gaming"
+        ).forEachIndexed { idx, (ic, mode) ->
+            val sel = mode == layoutMode
+            val mCard = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                setPadding(6, 10, 6, 10)
-                background = neonCard(if (idx == 0) "#FF2A3C" else "#5A1824", "#150408", 14f)
-                setOnClickListener { handleQuickTab(label) }
+                setPadding(dp(4), dp(8), dp(4), dp(8))
+                background = card(
+                    if (sel) "#FF2A3C" else "#6B1622",
+                    if (sel) "#2D060E" else "#140307",
+                    dp(12).toFloat(),
+                    if (sel) dp(2) else dp(1)
+                )
+                setOnClickListener {
+                    prefs.edit().putString("pref_layout_mode", mode).apply()
+                    syncToKeyboard()
+                    renderKeyboardSettingsScreen()
+                }
             }
-            tab.addView(TextView(this).apply {
-                text = emo
-                textSize = 14f
+            mCard.addView(TextView(this).apply {
+                text = ic
+                textSize = spScale(16f)
                 gravity = Gravity.CENTER
             })
-            tab.addView(TextView(this).apply {
-                text = label
+            mCard.addView(TextView(this).apply {
+                text = mode
                 setTextColor(Color.WHITE)
-                textSize = 10f
+                textSize = spScale(9.5f)
                 typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER
             })
-            quickTabs.addView(
-                tab,
-                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    if (idx > 0) leftMargin = 6
-                }
-            )
-        }
-        root.addView(
-            quickTabs,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = 12
-            }
-        )
-
-        // Middle Split: Left RGB Keyboard Preview + Right RGB Effect Controls
-        val midSplit = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-        }
-
-        val kbPreviewBox = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(8, 10, 8, 10)
-            background = neonCard("#FF2A3C", "#0D0414", 18f)
-        }
-        val numRow = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0")
-        val row1 = listOf("Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P")
-        val row2 = listOf("A", "S", "D", "F", "G", "H", "J", "K", "L")
-        val row3 = listOf("⇧", "Z", "X", "C", "V", "B", "N", "M", "⌫")
-
-        kbPreviewBox.addView(buildKeyStrip(numRow, accentHex))
-        kbPreviewBox.addView(buildKeyStrip(row1, accentHex).apply {
-            (layoutParams as? ViewGroup.MarginLayoutParams)?.topMargin = 4
-        })
-        kbPreviewBox.addView(buildKeyStrip(row2, accentHex).apply {
-            (layoutParams as? ViewGroup.MarginLayoutParams)?.topMargin = 4
-        })
-        kbPreviewBox.addView(buildKeyStrip(row3, accentHex).apply {
-            (layoutParams as? ViewGroup.MarginLayoutParams)?.topMargin = 4
-        })
-
-        val bottomKeyRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        bottomKeyRow.addView(miniKey("?123", accentHex, 0.85f))
-        bottomKeyRow.addView(miniKey("😊", accentHex, 0.65f))
-        bottomKeyRow.addView(miniKey(",", accentHex, 0.55f))
-        bottomKeyRow.addView(miniKey("Shadow Keyboard", accentHex, 2.2f))
-        bottomKeyRow.addView(miniKey(".", accentHex, 0.55f))
-        bottomKeyRow.addView(miniKey("↵", accentHex, 0.8f))
-        kbPreviewBox.addView(
-            bottomKeyRow,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = 4
-            }
-        )
-
-        val rightPanel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(10, 10, 10, 10)
-            background = neonCard("#FF2A3C", "#130408", 18f)
-        }
-        rightPanel.addView(TextView(this).apply {
-            text = "⚡ RGB Effect"
-            setTextColor(Color.parseColor("#FFD600"))
-            textSize = 12f
-            typeface = Typeface.DEFAULT_BOLD
-        })
-        rightPanel.addView(Button(this).apply {
-            text = "🌈 $effect ▾"
-            setTextColor(Color.WHITE)
-            textSize = 10f
-            background = neonCard("#7B2CBF", "#1D0733", 10f)
-            setOnClickListener {
-                showOptionPicker("RGB Effect", "pref_rgb_mode", listOf("Rainbow Wave", "Breathing", "Neon Pulse", "Static Glow"))
-            }
-        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 66).apply { topMargin = 6 })
-
-        rightPanel.addView(TextView(this).apply {
-            text = "☀ Brightness        $brightness%"
-            setTextColor(Color.WHITE)
-            textSize = 10f
-            setPadding(0, 8, 0, 2)
-        })
-        val sbBright = SeekBar(this).apply {
-            max = 100
-            progress = brightness
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(seekBar: SeekBar?, value: Int, fromUser: Boolean) {
-                    if (fromUser) prefs.edit().putInt("pref_rgb_brightness", value).apply()
-                }
-                override fun onStartTrackingTouch(seekBar: SeekBar?) {}
-                override fun onStopTrackingTouch(seekBar: SeekBar?) {
-                    syncPrefsToKeyboard()
-                    renderStudioScreen()
-                }
+            modesRow.addView(mCard, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                if (idx > 0) leftMargin = dp(5)
             })
         }
-        rightPanel.addView(sbBright)
+        root.addView(modesRow)
 
-        rightPanel.addView(TextView(this).apply {
-            text = "🕒 Speed                 $speed%"
-            setTextColor(Color.WHITE)
-            textSize = 10f
-            setPadding(0, 4, 0, 2)
-        })
-        val sbSpeed = SeekBar(this).apply {
-            max = 100
-            progress = speed
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(seekBar: SeekBar?, value: Int, fromUser: Boolean) {
-                    if (fromUser) prefs.edit().putInt("pref_rgb_speed", value).apply()
-                }
-                override fun onStartTrackingTouch(seekBar: SeekBar?) {}
-                override fun onStopTrackingTouch(seekBar: SeekBar?) {
-                    syncPrefsToKeyboard()
-                    renderStudioScreen()
-                }
+        // Sliders Block
+        val slidersCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = card("#6B1622", "#130206", dp(16).toFloat(), dp(2))
+        }
+        fun addSlider(label: String, key: String, valNow: Int, thumbHex: String) {
+            slidersCard.addView(TextView(this).apply {
+                text = "$label: $valNow%"
+                setTextColor(Color.WHITE)
+                textSize = spScale(12f)
+                typeface = Typeface.DEFAULT_BOLD
+            })
+            slidersCard.addView(SeekBar(this).apply {
+                max = 100
+                progress = valNow
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
+                        if (fromUser) prefs.edit().putInt(key, p).apply()
+                    }
+                    override fun onStartTrackingTouch(sb: SeekBar?) {}
+                    override fun onStopTrackingTouch(sb: SeekBar?) {
+                        syncToKeyboard()
+                        renderKeyboardSettingsScreen()
+                    }
+                })
             })
         }
-        rightPanel.addView(sbSpeed)
+        addSlider("↕ Keyboard Height", "pref_kb_height", kbHeight, "#00E5FF")
+        addSlider("A Key Size", "pref_key_size", keySize, "#00E5FF")
+        addSlider("↔ Key Spacing", "pref_key_spacing", keySpacing, "#00E5FF")
+        addSlider("↓ Bottom Padding", "pref_bottom_padding", bottomPad, "#00E5FF")
+        root.addView(slidersCard, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(10)
+        })
 
-        rightPanel.addView(Button(this).apply {
-            text = "⟳ Direction    $direction ▾"
-            setTextColor(Color.WHITE)
-            textSize = 10f
-            background = neonCard("#FF2A3C", "#23050B", 10f)
-            setOnClickListener {
-                showOptionPicker("Direction", "pref_rgb_direction", listOf("Auto", "Left → Right", "Right ← Left", "Center Out"))
-            }
-        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 62).apply { topMargin = 8 })
-
-        midSplit.addView(
-            kbPreviewBox,
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.35f).apply { rightMargin = 8 }
-        )
-        midSplit.addView(
-            rightPanel,
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.95f)
-        )
-        root.addView(
-            midSplit,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = 12
-            }
-        )
-
-        // Color Swatches Row + Save Profile Button
-        val swatchSaveRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        val swatchStrip = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(8, 8, 8, 8)
-            background = neonCard("#5A1824", "#140407", 14f)
-        }
-        swatches.forEach { hex ->
-            val dot = View(this).apply {
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(Color.parseColor(hex))
-                    setStroke(if (hex.equals(accentHex, true)) 4 else 1, Color.WHITE)
-                }
-                setOnClickListener {
-                    prefs.edit().putString("pref_rgb_accent_hex", hex).apply()
-                    syncPrefsToKeyboard()
-                    renderStudioScreen()
-                }
-            }
-            swatchStrip.addView(dot, LinearLayout.LayoutParams(34, 34).apply { rightMargin = 6 })
-        }
-
-        val btnSaveProfile = Button(this).apply {
-            text = "💾 Save Profile"
-            setTextColor(Color.WHITE)
-            textSize = 11f
-            typeface = Typeface.DEFAULT_BOLD
-            background = neonCard("#FF2A3C", "#25050C", 14f)
-            setOnClickListener {
-                syncPrefsToKeyboard()
-                Toast.makeText(this@StudioActivity, "RGB Profile Saved", Toast.LENGTH_SHORT).show()
-            }
-        }
-
-        swatchSaveRow.addView(
-            swatchStrip,
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.3f).apply { rightMargin = 8 }
-        )
-        swatchSaveRow.addView(
-            btnSaveProfile,
-            LinearLayout.LayoutParams(0, 76, 0.85f)
-        )
-        root.addView(
-            swatchSaveRow,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = 10
-            }
-        )
-
-        // 2-Column Studio Feature Grid
-        val pairs = listOf(
-            Triple("🎨", "Theme Creator", "Create Your Own Theme") to Triple("🖼", "Wallpaper Studio", "Add Your Photos"),
-            Triple("🔊", "Sound Studio", "Set Typing Sounds") to Triple("Aa", "Font Studio", "Choose Cool Fonts"),
-            Triple("😊", "Emoji Studio", "Custom Emojis & Stickers") to Triple("⊞", "Toolbar Editor", "Customize Toolbar")
-        )
-        pairs.forEach { (leftItem, rightItem) ->
+        // Behavior Switches
+        data class BehaviorRow(val icon: String, val title: String, val sub: String, val key: String, val def: Boolean)
+        listOf(
+            BehaviorRow("#", "Number Row", "Show numbers above letters", "pref_show_number_row", true),
+            BehaviorRow("👆", "Swipe Typing", "Glide to type words", "pref_swipe_typing", true),
+            BehaviorRow("✓", "Auto Correct", "Fix typing mistakes", "pref_auto_correct", true),
+            BehaviorRow("💬", "Word Prediction", "Enable Sinhala predictions", "pref_word_prediction", true),
+            BehaviorRow("((•))", "Key Popup", "Haptic feedback on keypress", "pref_key_popup", true),
+            BehaviorRow("🔊", "Sound on Keypress", "Play key click sound", "pref_sound_effects", true),
+            BehaviorRow("🕵", "Incognito Mode", "Don't learn typing", "pref_incognito_mode", false)
+        ).forEach { item ->
+            val checked = prefs.getBoolean(item.key, item.def)
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(12), dp(8), dp(12), dp(8))
+                background = card("#6B1622", "#130206", dp(14).toFloat(), dp(2))
             }
-            row.addView(
-                featureCard(leftItem.first, leftItem.second, leftItem.third),
-                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = 6 }
-            )
-            row.addView(
-                featureCard(rightItem.first, rightItem.second, rightItem.third),
-                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = 6 }
-            )
-            root.addView(
-                row,
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    topMargin = 10
+            row.addView(TextView(this).apply {
+                text = item.icon
+                setTextColor(Color.parseColor("#FF4D5E"))
+                textSize = spScale(15f)
+                setPadding(0, 0, dp(10), 0)
+            })
+            val c = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            c.addView(TextView(this).apply {
+                text = item.title
+                setTextColor(Color.WHITE)
+                textSize = spScale(12f)
+                typeface = Typeface.DEFAULT_BOLD
+            })
+            c.addView(TextView(this).apply {
+                text = item.sub
+                setTextColor(Color.LTGRAY)
+                textSize = spScale(9.5f)
+            })
+            row.addView(c, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            row.addView(Switch(this).apply {
+                isChecked = checked
+                setOnCheckedChangeListener { _, isOn ->
+                    prefs.edit().putBoolean(item.key, isOn).apply()
+                    syncToKeyboard()
                 }
-            )
+            })
+            root.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(8)
+            })
         }
 
-        // Live Preview Bar ("See Your Changes Instantly!" + "Preview Now >")
-        val previewBar = LinearLayout(this).apply {
+        // Keyboard Language Selector Card
+        val langCard = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(14, 12, 14, 12)
-            background = neonCard("#FF2A3C", "#21050B", 18f)
+            setPadding(dp(10), dp(8), dp(10), dp(8))
+            background = card("#6B1622", "#130206", dp(14).toFloat(), dp(2))
         }
-        val previewTextCol = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-        previewTextCol.addView(TextView(this).apply {
-            text = "👁 Live Preview"
+        val lCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        lCol.addView(TextView(this).apply {
+            text = "Keyboard Language"
             setTextColor(Color.WHITE)
-            textSize = 14f
+            textSize = spScale(11.5f)
             typeface = Typeface.DEFAULT_BOLD
         })
-        previewTextCol.addView(TextView(this).apply {
-            text = "See Your Changes Instantly!"
+        lCol.addView(TextView(this).apply {
+            text = "Tap to change input language"
             setTextColor(Color.LTGRAY)
-            textSize = 11f
+            textSize = spScale(9f)
         })
-        previewBar.addView(previewTextCol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        previewBar.addView(Button(this).apply {
-            text = "Preview Now >"
-            setTextColor(Color.WHITE)
-            textSize = 11f
-            typeface = Typeface.DEFAULT_BOLD
-            background = neonCard("#FF2A3C", "#380712", 14f)
-            setOnClickListener {
-                syncPrefsToKeyboard()
-                Toast.makeText(this@StudioActivity, "Live preview active ($effect • $brightness%)", Toast.LENGTH_SHORT).show()
-            }
-        })
-        root.addView(
-            previewBar,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = 12
-            }
-        )
+        langCard.addView(lCol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
-        // Tagline Banner: "Design. Type. Enjoy."
-        root.addView(TextView(this).apply {
-            text = "👑 Design. Type. Enjoy."
-            setTextColor(Color.parseColor("#FFB703"))
-            textSize = 17f
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
-            setPadding(0, 14, 0, 10)
-        })
-
-        // Bottom Navigation: Home | Studio | Store | Profile
-        val bottomNav = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(8, 10, 8, 10)
-            background = neonCard("#5A1824", "#120306", 18f)
-        }
-        val navItems = listOf(
-            "🏠" to "Home",
-            "🎨" to "Studio",
-            "🛒" to "Store",
-            "👤" to "Profile"
-        )
-        navItems.forEachIndexed { idx, (ic, lbl) ->
-            val selected = lbl == "Studio"
-            val itemBox = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER
-                setPadding(6, 6, 6, 6)
-                if (selected) {
-                    background = neonCard("#9D4EDD", "#260B3D", 14f)
-                }
-                setOnClickListener {
-                    when (lbl) {
-                        "Home" -> {
-                            startActivity(Intent(this@StudioActivity, MainActivity::class.java))
-                            finish()
-                        }
-                        "Studio" -> renderStudioScreen()
-                        "Store" -> Toast.makeText(this@StudioActivity, "Shadow Store", Toast.LENGTH_SHORT).show()
-                        "Profile" -> startActivity(Intent(this@StudioActivity, UserProfileActivity::class.java))
-                    }
-                }
-            }
-            itemBox.addView(TextView(this).apply {
-                text = ic
-                textSize = 14f
-                gravity = Gravity.CENTER
-            })
-            itemBox.addView(TextView(this).apply {
+        listOf("sinhala" to "සිංහල Sinhala", "english" to "English", "singlish" to "Singlish").forEach { (code, lbl) ->
+            val act = inputMode == code
+            langCard.addView(Button(this).apply {
                 text = lbl
-                setTextColor(if (selected) Color.WHITE else Color.LTGRAY)
-                textSize = 11f
-                typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-                gravity = Gravity.CENTER
-            })
-            bottomNav.addView(
-                itemBox,
-                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    if (idx > 0) leftMargin = 4
+                setTextColor(Color.WHITE)
+                textSize = spScale(9.5f)
+                typeface = Typeface.DEFAULT_BOLD
+                minWidth = 0
+                minimumWidth = 0
+                setPadding(dp(6), dp(2), dp(6), dp(2))
+                background = card(if (act) "#FF2A3C" else "#4E131B", if (act) "#3A060E" else "#180408", dp(10).toFloat(), dp(1))
+                setOnClickListener {
+                    prefs.edit()
+                        .putString("pref_input_mode", code)
+                        .putBoolean("pref_sinhala_mode", code != "english")
+                        .apply()
+                    syncToKeyboard()
+                    renderKeyboardSettingsScreen()
                 }
-            )
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(34)).apply { leftMargin = dp(4) })
         }
-        root.addView(
-            bottomNav,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = 4
+        root.addView(langCard, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(10)
+        })
+
+        // Long Press Delay & Double Space Period
+        val timingRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        fun timingBox(title: String, sub: String, options: List<Int>, selectedVal: Int, prefKey: String): LinearLayout {
+            val box = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(8), dp(8), dp(8), dp(8))
+                background = card("#6B1622", "#130206", dp(14).toFloat(), dp(2))
             }
-        )
+            box.addView(TextView(this).apply {
+                text = title
+                setTextColor(Color.WHITE)
+                textSize = spScale(11f)
+                typeface = Typeface.DEFAULT_BOLD
+            })
+            box.addView(TextView(this).apply {
+                text = sub
+                setTextColor(Color.LTGRAY)
+                textSize = spScale(8.5f)
+            })
+            val bRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(0, dp(6), 0, 0)
+            }
+            options.forEachIndexed { idx, ms ->
+                val active = ms == selectedVal
+                bRow.addView(Button(this).apply {
+                    text = "${ms}ms"
+                    setTextColor(Color.WHITE)
+                    textSize = spScale(9f)
+                    typeface = Typeface.DEFAULT_BOLD
+                    minWidth = 0
+                    minimumWidth = 0
+                    setPadding(dp(2), dp(2), dp(2), dp(2))
+                    background = card(if (active) "#FF2A3C" else "#4E131B", if (active) "#3A060E" else "#180408", dp(8).toFloat(), dp(1))
+                    setOnClickListener {
+                        prefs.edit().putInt(prefKey, ms).apply()
+                        syncToKeyboard()
+                        renderKeyboardSettingsScreen()
+                    }
+                }, LinearLayout.LayoutParams(0, dp(28), 1f).apply {
+                    if (idx > 0) leftMargin = dp(4)
+                })
+            }
+            box.addView(bRow)
+            return box
+        }
+        timingRow.addView(timingBox("Long Press Delay", "Hold key for symbols", listOf(250, 400, 600), longPress, "pref_long_press_ms"),
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(6) })
+        timingRow.addView(timingBox("Double Space Period", "Insert period on double tap", listOf(300, 450, 600), doubleSpace, "pref_double_space_ms"),
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(6) })
+        root.addView(timingRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(10)
+        })
 
         scroll.addView(root)
-        setContentView(scroll)
+        outer.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        outer.addView(bottomNav("Keyboard", accentHex), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(58)))
+        setContentView(outer)
     }
 
-    private fun buildKeyStrip(keys: List<String>, strokeHex: String): LinearLayout {
+    private fun renderStoreScreen() {
+        val accentHex = safeHex(prefs.getString("pref_rgb_accent_hex", "#FF2A3C"))
+        var coins = prefs.getInt("pref_coins", 12450)
+        val activeTheme = prefs.getString("pref_active_theme_name", "Neon Red") ?: "Neon Red"
+
+        val outer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.parseColor("#060103"))
+            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(outer) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
+
+        val scroll = ScrollView(this).apply { isFillViewport = true }
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(10), dp(12), dp(14))
+        }
+
+        val topBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        topBar.addView(Button(this).apply {
+            text = "<"
+            setTextColor(Color.WHITE)
+            textSize = spScale(16f)
+            background = circleBg("#190409", accentHex, dp(2))
+            setOnClickListener { finish() }
+        }, LinearLayout.LayoutParams(dp(42), dp(42)))
+
+        val tCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+        }
+        tCol.addView(TextView(this).apply {
+            text = "STORE"
+            setTextColor(Color.WHITE)
+            textSize = spScale(19f)
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+        })
+        tCol.addView(TextView(this).apply {
+            text = "Themes • Fonts • More"
+            setTextColor(Color.LTGRAY)
+            textSize = spScale(10f)
+            gravity = Gravity.CENTER
+        })
+        topBar.addView(tCol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        topBar.addView(TextView(this).apply {
+            text = "👑"
+            textSize = spScale(20f)
+            gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(dp(42), dp(42)))
+        root.addView(topBar)
+
+        // Coins Balance Card
+        val coinCard = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = card(accentHex, "#160308", dp(16).toFloat(), dp(2))
+        }
+        coinCard.addView(TextView(this).apply {
+            text = "🪙  $coins"
+            setTextColor(Color.WHITE)
+            textSize = spScale(20f)
+            typeface = Typeface.DEFAULT_BOLD
+        })
+        val cSub = TextView(this).apply {
+            text = "Coins"
+            setTextColor(Color.LTGRAY)
+            textSize = spScale(11f)
+            setPadding(dp(6), dp(4), 0, 0)
+        }
+        coinCard.addView(cSub, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        coinCard.addView(Button(this).apply {
+            text = "🪙 +"
+            setTextColor(Color.WHITE)
+            textSize = spScale(11f)
+            background = card("#D4A017", "#2A1803", dp(10).toFloat(), dp(1))
+            setOnClickListener {
+                coins += 250
+                prefs.edit().putInt("pref_coins", coins).apply()
+                renderStoreScreen()
+            }
+        }, LinearLayout.LayoutParams(dp(64), dp(38)))
+        root.addView(coinCard, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(10)
+        })
+
+        // Theme Store Grid matching screenshot
+        val themes = listOf(
+            Triple("Neon Red", "FREE", "#FF2A3C") to Triple("Cyber Blue", "500 coins", "#00B0FF"),
+            Triple("Galaxy Purple", "800 coins", "#AA00FF") to Triple("Gold Legend", "PRO", "#FFD166"),
+            Triple("Ice Crystal", "FREE", "#80D8FF") to Triple("Fire Dragon", "1000 coins", "#FF6D00")
+        )
+        themes.forEach { (l, r) ->
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            row.addView(themeItemCard(l.first, l.second, l.third, activeTheme == l.first) {
+                prefs.edit()
+                    .putString("pref_active_theme_name", l.first)
+                    .putString("pref_rgb_accent_hex", l.third)
+                    .apply()
+                syncToKeyboard()
+                Toast.makeText(this@MainActivityOrSelf(), "Applied ${l.first}", Toast.LENGTH_SHORT).show()
+                renderStoreScreen()
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(6) })
+            row.addView(themeItemCard(r.first, r.second, r.third, activeTheme == r.first) {
+                prefs.edit()
+                    .putString("pref_active_theme_name", r.first)
+                    .putString("pref_rgb_accent_hex", r.third)
+                    .apply()
+                syncToKeyboard()
+                Toast.makeText(this@MainActivityOrSelf(), "Applied ${r.first}", Toast.LENGTH_SHORT).show()
+                renderStoreScreen()
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(6) })
+            root.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(8)
+            })
+        }
+
+        scroll.addView(root)
+        outer.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        outer.addView(bottomNav("Store", accentHex), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(58)))
+        setContentView(outer)
+    }
+
+    private fun MainActivityOrSelf(): Context = this
+
+    private fun themeItemCard(name: String, price: String, hex: String, isActive: Boolean, onAction: () -> Unit): LinearLayout {
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+            background = card(if (isActive) "#00E676" else "#6B1622", "#140307", dp(14).toFloat(), dp(2))
+            addView(TextView(this@StudioActivity).apply {
+                text = "⌨ $name"
+                setTextColor(Color.parseColor(hex))
+                textSize = spScale(12f)
+                typeface = Typeface.DEFAULT_BOLD
+            })
+            addView(TextView(this@StudioActivity).apply {
+                text = if (isActive) "ACTIVE • $price" else price
+                setTextColor(Color.LTGRAY)
+                textSize = spScale(9.5f)
+            })
+            addView(Button(this@StudioActivity).apply {
+                text = if (price == "FREE") "Apply" else "Buy"
+                setTextColor(Color.WHITE)
+                textSize = spScale(10.5f)
+                typeface = Typeface.DEFAULT_BOLD
+                minWidth = 0
+                minimumWidth = 0
+                setPadding(0, 0, 0, 0)
+                background = card("#FF2A3C", "#4A0712", dp(10).toFloat(), dp(1))
+                setOnClickListener { onAction() }
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(34)).apply { topMargin = dp(6) })
+        }
+    }
+
+    private fun miniKeysRow(keys: List<String>, strokeHex: String): LinearLayout {
         return LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             keys.forEachIndexed { i, k ->
-                addView(
-                    miniKey(k, strokeHex, 1f).apply {
-                        if (i > 0) (layoutParams as? ViewGroup.MarginLayoutParams)?.leftMargin = 3
-                    }
-                )
+                addView(miniCell(k, strokeHex, 1f).apply {
+                    if (i > 0) (layoutParams as? ViewGroup.MarginLayoutParams)?.leftMargin = dp(2)
+                })
             }
         }
     }
 
-    private fun miniKey(label: String, strokeHex: String, weight: Float): TextView {
+    private fun miniCell(label: String, strokeHex: String, weight: Float): TextView {
         return TextView(this).apply {
             text = label
             setTextColor(Color.WHITE)
-            textSize = 10f
+            textSize = spScale(9f)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            setPadding(2, 6, 2, 6)
-            background = neonCard(strokeHex, "#170624", 6f)
+            setPadding(dp(1), dp(4), dp(1), dp(4))
+            background = card(strokeHex, "#190409", dp(6).toFloat(), dp(1))
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, weight)
         }
     }
 
-    private fun featureCard(iconText: String, title: String, subtitle: String): LinearLayout {
+    private fun bottomNav(active: String, strokeHex: String): LinearLayout {
         return LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(12, 12, 12, 12)
-            background = neonCard("#FF2A3C", "#160408", 16f)
-            setOnClickListener { handleFeatureClick(title) }
-
-            addView(TextView(this@StudioActivity).apply {
-                text = iconText
-                setTextColor(Color.parseColor("#00E5FF"))
-                textSize = 16f
-                typeface = Typeface.DEFAULT_BOLD
-                setPadding(0, 0, 8, 0)
-            })
-
-            val col = LinearLayout(this@StudioActivity).apply {
-                orientation = LinearLayout.VERTICAL
-            }
-            col.addView(TextView(this@StudioActivity).apply {
-                text = title
-                setTextColor(Color.WHITE)
-                textSize = 12f
-                typeface = Typeface.DEFAULT_BOLD
-            })
-            col.addView(TextView(this@StudioActivity).apply {
-                text = subtitle
-                setTextColor(Color.LTGRAY)
-                textSize = 9f
-            })
-            addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-
-            addView(TextView(this@StudioActivity).apply {
-                text = "›"
-                setTextColor(Color.WHITE)
-                textSize = 18f
-            })
-        }
-    }
-
-    private fun handleQuickTab(tab: String) {
-        prefs.edit().putString("pref_active_studio_tab", tab).apply()
-        syncPrefsToKeyboard()
-        when (tab) {
-            "RGB Studio" -> startActivity(Intent(this, RgbStudioActivity::class.java))
-            "Theme Creator" -> showOptionPicker("Theme Creator", "pref_theme_id", listOf("Shadow Obsidian", "Crimson Pulse", "Cyber Neon"))
-            "Wallpaper" -> showOptionPicker("Wallpaper Studio", "pref_wallpaper_mode", listOf("Obsidian Void", "Red Smoke", "Custom Photo"))
-            "More Tools" -> showOptionPicker("More Tools", "pref_gaming_mode_label", listOf("Gaming Mode", "AI Assistant", "Key Scale"))
-        }
-    }
-
-    private fun handleFeatureClick(title: String) {
-        when (title) {
-            "Theme Creator" -> showOptionPicker(title, "pref_theme_id", listOf("Shadow Obsidian", "Crimson Pulse", "Cyber Neon"))
-            "Wallpaper Studio" -> showOptionPicker(title, "pref_wallpaper_mode", listOf("Obsidian Void", "Red Smoke", "Custom Photo"))
-            "Sound Studio" -> showOptionPicker(title, "pref_sound_pack", listOf("Mechanical Click", "Soft Thock", "Cyber Beep", "Silent"))
-            "Font Studio" -> showFontCategoryDialog(title)
-            "Emoji Studio" -> showOptionPicker(title, "pref_emoji_pack", listOf("Shadow Pack 🔥😎✨", "Gaming Pack 🎮🏆⚡", "Love & Vibe ❤️🖤🌙"))
-            "Toolbar Editor" -> {
-                val input = EditText(this).apply {
-                    setText(prefs.getString("pref_toolbar_order", "Emoji, GIF, Copy, Lang, AI") ?: "")
+            setPadding(dp(6), dp(4), dp(6), dp(4))
+            setBackgroundColor(Color.parseColor("#090204"))
+            listOf("🏠" to "Home", "⌨" to "Keyboard", "🎨" to "Studio", "🛒" to "Store", "👤" to "Profile").forEachIndexed { i, (ic, name) ->
+                val sel = name == active
+                val cell = LinearLayout(this@StudioActivity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
+                    if (sel) background = card(strokeHex, "#2B060D", dp(12).toFloat(), dp(2))
+                    setOnClickListener {
+                        when (name) {
+                            "Home" -> {
+                                startActivity(Intent(this@StudioActivity, MainActivity::class.java))
+                                finish()
+                            }
+                            "Keyboard" -> {
+                                section = "keyboard"
+                                renderKeyboardSettingsScreen()
+                            }
+                            "Studio" -> startActivity(Intent(this@StudioActivity, RgbStudioActivity::class.java))
+                            "Store" -> {
+                                section = "store"
+                                renderStoreScreen()
+                            }
+                            "Profile" -> startActivity(Intent(this@StudioActivity, UserProfileActivity::class.java))
+                        }
+                    }
                 }
-                AlertDialog.Builder(this)
-                    .setTitle(title)
-                    .setView(input)
-                    .setPositiveButton("Save") { _, _ ->
-                        prefs.edit().putString("pref_toolbar_order", input.text.toString().trim()).apply()
-                        syncPrefsToKeyboard()
-                    }
-                    .setNegativeButton("Cancel", null)
-                    .show()
+                cell.addView(TextView(this@StudioActivity).apply {
+                    text = ic
+                    textSize = spScale(13f)
+                    gravity = Gravity.CENTER
+                })
+                cell.addView(TextView(this@StudioActivity).apply {
+                    text = name
+                    setTextColor(if (sel) Color.WHITE else Color.LTGRAY)
+                    textSize = spScale(9.5f)
+                    gravity = Gravity.CENTER
+                })
+                addView(cell, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply {
+                    if (i > 0) leftMargin = dp(4)
+                })
             }
         }
     }
 
-    private fun showFontCategoryDialog(title: String) {
-        val cats = FontCatalog.categories.keys.toTypedArray()
-        AlertDialog.Builder(this)
-            .setTitle("$title - Category")
-            .setItems(cats) { _, which ->
-                val catName = cats[which]
-                val styles = FontCatalog.categories[catName].orEmpty().toTypedArray()
-                AlertDialog.Builder(this)
-                    .setTitle("$catName Fonts")
-                    .setItems(styles) { _, sIdx ->
-                        val chosen = "$catName - ${styles[sIdx]}"
-                        prefs.edit()
-                            .putString("pref_font_category", catName)
-                            .putString("pref_font_style", chosen)
-                            .apply()
-                        syncPrefsToKeyboard()
-                        Toast.makeText(this, "Font: $chosen", Toast.LENGTH_SHORT).show()
-                    }
-                    .show()
-            }
-            .show()
-    }
-
-    private fun showOptionPicker(title: String, key: String, options: List<String>) {
-        AlertDialog.Builder(this)
-            .setTitle(title)
-            .setItems(options.toTypedArray()) { _, idx ->
-                prefs.edit().putString(key, options[idx]).apply()
-                syncPrefsToKeyboard()
-                renderStudioScreen()
-            }
-            .show()
-    }
-
-    private fun syncPrefsToKeyboard() {
+    private fun syncToKeyboard() {
         try {
-            sendBroadcast(Intent("com.shadow.kb.ACTION_SYNC_PREFS").apply {
-                setPackage(packageName)
-            })
+            sendBroadcast(Intent("com.shadow.kb.ACTION_SYNC_PREFS").apply { setPackage(packageName) })
         } catch (_: Exception) {
         }
     }
 
-    private fun iconCircleButton(label: String, strokeHex: String, fillHex: String, onClick: () -> Unit): Button {
-        return Button(this).apply {
-            text = label
-            setTextColor(Color.WHITE)
-            textSize = 15f
-            typeface = Typeface.DEFAULT_BOLD
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(Color.parseColor(fillHex))
-                setStroke(3, Color.parseColor(strokeHex))
-            }
-            setOnClickListener { onClick() }
+    private fun safeHex(raw: String?): String {
+        val s = raw ?: "#FF2A3C"
+        return try {
+            Color.parseColor(s)
+            s
+        } catch (_: Exception) {
+            "#FF2A3C"
         }
     }
 
-    private fun neonCard(strokeHex: String, fillHex: String, radius: Float): GradientDrawable {
+    private fun dp(v: Int): Int {
+        val w = resources.configuration.screenWidthDp.coerceAtLeast(320)
+        val scale = (w / 390f).coerceIn(0.85f, 1.3f)
+        return Math.round(v * resources.displayMetrics.density * scale)
+    }
+
+    private fun spScale(v: Float): Float {
+        val w = resources.configuration.screenWidthDp.coerceAtLeast(320)
+        val scale = (w / 390f).coerceIn(0.88f, 1.25f)
+        return v * scale
+    }
+
+    private fun card(strokeHex: String, fillHex: String, radius: Float, strokeW: Int): GradientDrawable {
         return GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = radius
             setColor(Color.parseColor(fillHex))
-            setStroke(3, Color.parseColor(strokeHex))
+            setStroke(strokeW, Color.parseColor(strokeHex))
+        }
+    }
+
+    private fun circleBg(fillHex: String, strokeHex: String, strokeW: Int): GradientDrawable {
+        return GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(Color.parseColor(fillHex))
+            setStroke(strokeW, Color.parseColor(strokeHex))
         }
     }
 }
