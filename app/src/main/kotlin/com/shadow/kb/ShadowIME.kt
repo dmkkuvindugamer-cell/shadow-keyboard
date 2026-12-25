@@ -651,4 +651,71 @@ class ShadowIME : InputMethodService() {
     private fun mapSinhalaChar(lowerCh: Char): String {
         return sinhalaKeyMap[lowerCh] ?: lowerCh.toString()
     }
+
+    private var iosEmojiBarView: android.view.View? = null
+
+    private fun loadIosEmojisFromAssets(): List<String> {
+        val fallback = listOf(
+            "😂", "❤️", "🔥", "😭", "😍", "🥺", "✨", "🙏",
+            "😎", "💀", "🤣", "🫶", "💯", "🎉", "🖤", "⚡",
+            "😘", "😊", "👑", "🎶", "🫡", "🤍", "🥳", "👀"
+        )
+        return try {
+            val files = assets.list("ios_emojis").orEmpty()
+                .map { it.substringBeforeLast(".") }
+                .filter { it.isNotBlank() }
+            if (files.isNotEmpty()) files.take(36) else fallback
+        } catch (_: Exception) {
+            fallback
+        }
+    }
+
+    private fun toggleIosEmojiPicker() {
+        try {
+            val root = (window?.decorView as? android.view.ViewGroup) ?: return
+            val existing = iosEmojiBarView
+            if (existing != null && existing.parent != null) {
+                (existing.parent as? android.view.ViewGroup)?.removeView(existing)
+                iosEmojiBarView = null
+                return
+            }
+
+            val strip = android.widget.HorizontalScrollView(this).apply {
+                setBackgroundColor(android.graphics.Color.parseColor("#140307"))
+            }
+            val row = android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.HORIZONTAL
+                setPadding(8, 6, 8, 6)
+            }
+
+            loadIosEmojisFromAssets().forEach { emo ->
+                val btn = android.widget.Button(this).apply {
+                    text = emo
+                    textSize = 18f
+                    minWidth = 0
+                    minimumWidth = 0
+                    setPadding(12, 4, 12, 4)
+                    setBackgroundColor(android.graphics.Color.parseColor("#22050B"))
+                    setTextColor(android.graphics.Color.WHITE)
+                    setOnClickListener {
+                        currentInputConnection?.commitText(emo, 1)
+                    }
+                }
+                row.addView(btn, android.widget.LinearLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                    92
+                ).apply { rightMargin = 8 })
+            }
+
+            strip.addView(row)
+            val lp = android.widget.FrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                108,
+                android.view.Gravity.BOTTOM
+            ).apply { bottomMargin = 220 }
+            root.addView(strip, lp)
+            iosEmojiBarView = strip
+        } catch (_: Exception) {
+        }
+    }
 }
