@@ -7,7 +7,9 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -23,21 +25,35 @@ class RgbStudioActivity : AppCompatActivity() {
         getSharedPreferences("shadow_kb_prefs", Context.MODE_PRIVATE)
     }
 
-    private var selectedMode: String = "Breathing"
-    private var selectedColorHex: String = "#FF2A3C"
-    private var brightnessVal: Int = 85
-    private var rateVal: Int = 60
+    private val effects = listOf(
+        "Breathing" to "〰",
+        "Strobing" to "☀",
+        "Color Cycle" to "🌈",
+        "Static" to "▢",
+        "Wave" to "∿",
+        "Fire" to "🔥",
+        "Thunder" to "⚡",
+        "Ghost" to "👻"
+    )
+
+    private val paletteHexes = listOf(
+        "#FF1E2D", "#FF7A00", "#FFD600", "#00E676",
+        "#00E5FF", "#2979FF", "#AA00FF", "#FF2A85", "#FF4081"
+    )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        renderRgbStudio()
+    }
 
-        selectedMode = prefs.getString("pref_rgb_mode", "Breathing") ?: "Breathing"
-        selectedColorHex = prefs.getString("pref_rgb_color", "#FF2A3C") ?: "#FF2A3C"
-        brightnessVal = prefs.getInt("pref_rgb_brightness", 85)
-        rateVal = prefs.getInt("pref_rgb_rate", 60)
+    private fun renderRgbStudio() {
+        val currentEffect = prefs.getString("pref_rgb_mode", "Color Cycle") ?: "Color Cycle"
+        val accentHex = safeHex(prefs.getString("pref_rgb_accent_hex", "#FF1E2D"))
+        val brightness = prefs.getInt("pref_rgb_brightness", 85)
+        val speed = prefs.getInt("pref_rgb_speed", 75)
 
         val scroll = ScrollView(this).apply {
-            setBackgroundColor(Color.parseColor("#070204"))
+            setBackgroundColor(Color.parseColor("#060103"))
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
@@ -46,221 +62,389 @@ class RgbStudioActivity : AppCompatActivity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(24, 24, 24, 48)
+            setPadding(14, 14, 14, 24)
         }
 
-        val header = TextView(this).apply {
-            text = "RGB STUDIO & X-MODE CONSOLE"
+        // Top Bar: Back + RGB Studio (Create • Customize • Experience) + Crown
+        val topBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        topBar.addView(Button(this).apply {
+            text = "<"
+            setTextColor(Color.WHITE)
+            textSize = 16f
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.parseColor("#190409"))
+                setStroke(3, Color.parseColor(accentHex))
+            }
+            setOnClickListener { finish() }
+        }, LinearLayout.LayoutParams(78, 78))
+
+        val headCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+        }
+        headCol.addView(TextView(this).apply {
+            text = "RGB Studio"
             setTextColor(Color.WHITE)
             textSize = 20f
             typeface = Typeface.DEFAULT_BOLD
-            setPadding(0, 0, 0, 12)
-        }
-        root.addView(header)
+            gravity = Gravity.CENTER
+        })
+        headCol.addView(TextView(this).apply {
+            text = "Create • Customize • Experience"
+            setTextColor(Color.LTGRAY)
+            textSize = 10f
+            gravity = Gravity.CENTER
+        })
+        topBar.addView(headCol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
-        val previewCard = LinearLayout(this).apply {
+        topBar.addView(TextView(this).apply {
+            text = "👑"
+            textSize = 20f
+            gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(78, 78))
+        root.addView(topBar)
+
+        // Live Keyboard Preview Box
+        val kbBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(20, 20, 20, 20)
-            background = cardDrawable(selectedColorHex)
+            setPadding(8, 10, 8, 10)
+            background = cardBg(accentHex, "#120206", 20f, 3)
         }
-        val tvPreview = TextView(this).apply {
-            text = "Mode: $selectedMode • Color: $selectedColorHex"
-            setTextColor(Color.WHITE)
-            textSize = 15f
-            typeface = Typeface.DEFAULT_BOLD
-        }
-        previewCard.addView(tvPreview)
-        root.addView(previewCard)
-
-        // Effect Mode Selector (Breathing / Strobing / Color cycle / Static)
-        val modes = listOf("Breathing", "Strobing", "Color cycle", "Static")
-        val modeRow = LinearLayout(this).apply {
+        kbBox.addView(miniRow(listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0"), accentHex))
+        kbBox.addView(miniRow(listOf("Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"), accentHex).apply {
+            (layoutParams as? ViewGroup.MarginLayoutParams)?.topMargin = 4
+        })
+        kbBox.addView(miniRow(listOf("A", "S", "D", "F", "G", "H", "J", "K", "L"), accentHex).apply {
+            (layoutParams as? ViewGroup.MarginLayoutParams)?.topMargin = 4
+        })
+        kbBox.addView(miniRow(listOf("⇧", "Z", "X", "C", "V", "B", "N", "M", "⌫"), accentHex).apply {
+            (layoutParams as? ViewGroup.MarginLayoutParams)?.topMargin = 4
+        })
+        val botRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(0, 16, 0, 8)
+            gravity = Gravity.CENTER_VERTICAL
         }
-        modes.forEach { m ->
-            val b = Button(this).apply {
-                text = m
-                textSize = 11f
-                setTextColor(Color.WHITE)
-                background = pillDrawable(m == selectedMode)
-                setOnClickListener {
-                    selectedMode = m
-                    prefs.edit().putString("pref_rgb_mode", selectedMode).apply()
-                    tvPreview.text = "Mode: $selectedMode • Color: $selectedColorHex"
-                    syncKeyboard()
-                    recreate()
+        botRow.addView(miniCell("?123", accentHex, 0.9f))
+        botRow.addView(miniCell("😊", accentHex, 0.7f))
+        botRow.addView(miniCell("Space", accentHex, 2.8f))
+        botRow.addView(miniCell(".", accentHex, 0.6f))
+        botRow.addView(miniCell("↵", "#FF2A3C", 0.9f))
+        kbBox.addView(botRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = 4
+        })
+        root.addView(kbBox, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = 10
+        })
+
+        // 4x2 RGB Effect Cards
+        for (rowIdx in 0..1) {
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            for (colIdx in 0..3) {
+                val (effName, effIcon) = effects[rowIdx * 4 + colIdx]
+                val selected = effName == currentEffect
+                val effCard = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
+                    setPadding(6, 10, 6, 10)
+                    background = cardBg(
+                        if (selected) "#FF2A3C" else "#6B1622",
+                        if (selected) "#2D060E" else "#150408",
+                        14f,
+                        if (selected) 3 else 2
+                    )
+                    setOnClickListener {
+                        prefs.edit().putString("pref_rgb_mode", effName).apply()
+                        syncToKeyboard()
+                        renderRgbStudio()
+                    }
                 }
+                effCard.addView(TextView(this).apply {
+                    text = effIcon
+                    textSize = 16f
+                    gravity = Gravity.CENTER
+                })
+                effCard.addView(TextView(this).apply {
+                    text = effName
+                    setTextColor(Color.WHITE)
+                    textSize = 10f
+                    typeface = Typeface.DEFAULT_BOLD
+                    gravity = Gravity.CENTER
+                })
+                row.addView(effCard, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    if (colIdx > 0) leftMargin = 6
+                })
             }
-            modeRow.addView(
-                b,
-                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    setMargins(4, 0, 4, 0)
-                }
-            )
+            root.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = 8
+            })
         }
-        root.addView(modeRow)
 
-        // Neon Color Swatches
-        val colors = listOf(
-            "#FF2A3C", "#FF007F", "#8A2BE2",
-            "#00B0FF", "#00E5FF", "#00E676",
-            "#FFD600", "#FF6D00", "#FFFFFF"
-        )
-        val colorRow = LinearLayout(this).apply {
+        // Color Swatches Strip
+        val swatchRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(0, 8, 0, 16)
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(8, 8, 8, 8)
+            background = cardBg("#6B1622", "#140307", 16f, 2)
         }
-        colors.forEach { hex ->
-            val swatch = Button(this).apply {
-                text = if (hex == selectedColorHex) "✓" else ""
-                setTextColor(if (hex == "#FFFFFF" || hex == "#FFD600") Color.BLACK else Color.WHITE)
+        paletteHexes.forEachIndexed { idx, hex ->
+            val dot = Button(this).apply {
+                text = if (hex.equals(accentHex, true)) "✓" else ""
+                setTextColor(Color.WHITE)
+                textSize = 11f
+                minWidth = 0
+                minimumWidth = 0
+                setPadding(0, 0, 0, 0)
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
                     setColor(Color.parseColor(hex))
-                    setStroke(if (hex == selectedColorHex) 5 else 2, Color.WHITE)
+                    setStroke(if (hex.equals(accentHex, true)) 3 else 1, Color.WHITE)
                 }
                 setOnClickListener {
-                    selectedColorHex = hex
-                    prefs.edit().putString("pref_rgb_color", selectedColorHex).apply()
-                    previewCard.background = cardDrawable(selectedColorHex)
-                    tvPreview.text = "Mode: $selectedMode • Color: $selectedColorHex"
-                    syncKeyboard()
-                    recreate()
+                    prefs.edit().putString("pref_rgb_accent_hex", hex).apply()
+                    syncToKeyboard()
+                    renderRgbStudio()
                 }
             }
-            colorRow.addView(
-                swatch,
-                LinearLayout.LayoutParams(0, 90, 1f).apply {
-                    setMargins(3, 3, 3, 3)
-                }
-            )
-        }
-        root.addView(colorRow)
-
-        // Brightness Slider (Slow / Medium / High style)
-        val tvBright = TextView(this).apply {
-            text = "Brightness: $brightnessVal%"
-            setTextColor(Color.WHITE)
-            textSize = 14f
-        }
-        val seekBright = SeekBar(this).apply {
-            max = 100
-            progress = brightnessVal
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
-                    brightnessVal = p
-                    tvBright.text = "Brightness: $brightnessVal%"
-                    prefs.edit().putInt("pref_rgb_brightness", brightnessVal).apply()
-                    syncKeyboard()
-                }
-                override fun onStartTrackingTouch(sb: SeekBar?) {}
-                override fun onStopTrackingTouch(sb: SeekBar?) {}
+            swatchRow.addView(dot, LinearLayout.LayoutParams(48, 48).apply {
+                if (idx > 0) leftMargin = 6
             })
         }
-        root.addView(tvBright)
-        root.addView(seekBright)
+        root.addView(swatchRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = 10
+        })
 
-        // Rate Slider (Slow -> Medium -> High)
-        val tvRate = TextView(this).apply {
-            text = "Rate: $rateVal% (${rateLabel(rateVal)})"
+        // Brightness & Animation Speed Sliders
+        root.addView(TextView(this).apply {
+            text = "☀ Brightness: $brightness%"
             setTextColor(Color.WHITE)
-            textSize = 14f
-            setPadding(0, 12, 0, 0)
-        }
-        val seekRate = SeekBar(this).apply {
-            max = 100
-            progress = rateVal
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
-                    rateVal = p
-                    tvRate.text = "Rate: $rateVal% (${rateLabel(rateVal)})"
-                    prefs.edit().putInt("pref_rgb_rate", rateVal).apply()
-                    syncKeyboard()
-                }
-                override fun onStartTrackingTouch(sb: SeekBar?) {}
-                override fun onStopTrackingTouch(sb: SeekBar?) {}
-            })
-        }
-        root.addView(tvRate)
-        root.addView(seekRate)
-
-        // X Mode & Incognito Switches
-        val swXMode = Switch(this).apply {
-            text = "X Mode (Gaming Boost & Low Latency)"
-            setTextColor(Color.WHITE)
-            isChecked = prefs.getBoolean("pref_gaming_mode", false)
-            setPadding(0, 20, 0, 10)
-            setOnCheckedChangeListener { _, isChecked ->
-                prefs.edit().putBoolean("pref_gaming_mode", isChecked).apply()
-                syncKeyboard()
-            }
-        }
-        val swIncognito = Switch(this).apply {
-            text = "Incognito Mode (Disable History)"
-            setTextColor(Color.WHITE)
-            isChecked = prefs.getBoolean("pref_incognito_mode", false)
-            setPadding(0, 8, 0, 16)
-            setOnCheckedChangeListener { _, isChecked ->
-                prefs.edit().putBoolean("pref_incognito_mode", isChecked).apply()
-                syncKeyboard()
-            }
-        }
-        root.addView(swXMode)
-        root.addView(swIncognito)
-
-        val btnApply = Button(this).apply {
-            text = "APPLY TO SHADOW KEYBOARD"
-            setTextColor(Color.WHITE)
+            textSize = 12f
             typeface = Typeface.DEFAULT_BOLD
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = 18f
-                setColor(Color.parseColor("#FF2A3C"))
-            }
-            setOnClickListener {
-                syncKeyboard()
-                Toast.makeText(this@RgbStudioActivity, "Synced RGB & X-Mode", Toast.LENGTH_SHORT).show()
-            }
-        }
-        root.addView(
-            btnApply,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = 16
-            }
+            setPadding(2, 10, 2, 2)
+        })
+        root.addView(SeekBar(this).apply {
+            max = 100
+            progress = brightness
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
+                    if (fromUser) prefs.edit().putInt("pref_rgb_brightness", p).apply()
+                }
+                override fun onStartTrackingTouch(sb: SeekBar?) {}
+                override fun onStopTrackingTouch(sb: SeekBar?) {
+                    syncToKeyboard()
+                    renderRgbStudio()
+                }
+            })
+        })
+
+        root.addView(TextView(this).apply {
+            text = "🕒 Animation Speed: $speed%"
+            setTextColor(Color.WHITE)
+            textSize = 12f
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(2, 4, 2, 2)
+        })
+        root.addView(SeekBar(this).apply {
+            max = 100
+            progress = speed
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
+                    if (fromUser) prefs.edit().putInt("pref_rgb_speed", p).apply()
+                }
+                override fun onStartTrackingTouch(sb: SeekBar?) {}
+                override fun onStopTrackingTouch(sb: SeekBar?) {
+                    syncToKeyboard()
+                    renderRgbStudio()
+                }
+            })
+        })
+
+        // Toggle Switches matching screenshot
+        val toggleSpecs = listOf(
+            Triple("⊞", "Per-Key Lighting" to "Customize individual keys", "pref_per_key_lighting", true),
+            Triple("🎵", "Sound Effects" to "Play key sounds", "pref_sound_effects", true),
+            Triple("📳", "Haptic Feedback" to "Vibrate on key press", "pref_haptic_feedback", true),
+            Triple("🚀", "X-Mode (Low Latency)" to "Ultra fast response", "pref_x_mode", true),
+            Triple("🍃", "Battery Saver" to "Reduce power usage", "pref_battery_saver", false)
         )
+        toggleSpecs.forEach { (ic, pair, key, defVal) ->
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(12, 8, 12, 8)
+                background = cardBg("#6B1622", "#140307", 14f, 2)
+            }
+            card.addView(TextView(this).apply {
+                text = ic
+                textSize = 16f
+                setPadding(0, 0, 10, 0)
+            })
+            val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            col.addView(TextView(this).apply {
+                text = pair.first
+                setTextColor(Color.WHITE)
+                textSize = 12f
+                typeface = Typeface.DEFAULT_BOLD
+            })
+            col.addView(TextView(this).apply {
+                text = pair.second
+                setTextColor(Color.LTGRAY)
+                textSize = 10f
+            })
+            card.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            card.addView(Switch(this).apply {
+                isChecked = prefs.getBoolean(key, defVal)
+                setOnCheckedChangeListener { _, checked ->
+                    prefs.edit().putBoolean(key, checked).apply()
+                    syncToKeyboard()
+                }
+            })
+            root.addView(card, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = 8
+            })
+        }
+
+        // Save Preset + Apply to Keyboard Buttons
+        val actionRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        actionRow.addView(Button(this).apply {
+            text = "💾 Save Preset"
+            setTextColor(Color.WHITE)
+            textSize = 12f
+            typeface = Typeface.DEFAULT_BOLD
+            background = cardBg("#8A1C2A", "#190409", 14f, 2)
+            setOnClickListener {
+                syncToKeyboard()
+                Toast.makeText(this@RgbStudioActivity, "RGB Preset Saved", Toast.LENGTH_SHORT).show()
+            }
+        }, LinearLayout.LayoutParams(0, 82, 1f).apply { rightMargin = 8 })
+
+        actionRow.addView(Button(this).apply {
+            text = "✓ Apply to Keyboard"
+            setTextColor(Color.WHITE)
+            textSize = 12f
+            typeface = Typeface.DEFAULT_BOLD
+            background = cardBg("#FF2A3C", "#8E0D1B", 14f, 2)
+            setOnClickListener {
+                prefs.edit().putString("pref_active_studio_tab", "RGB Studio").apply()
+                syncToKeyboard()
+                Toast.makeText(this@RgbStudioActivity, "Applied to Shadow Keyboard", Toast.LENGTH_SHORT).show()
+            }
+        }, LinearLayout.LayoutParams(0, 82, 1.25f))
+        root.addView(actionRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = 12
+        })
+
+        // Bottom Navigation Bar
+        val bottomBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(6, 8, 6, 8)
+            background = cardBg("#6B1622", "#110205", 18f, 2)
+        }
+        listOf("🏠" to "Home", "⌨" to "Keyboard", "🎨" to "Studio", "🛒" to "Store", "👤" to "Profile").forEachIndexed { i, (ic, lbl) ->
+            val sel = lbl == "Studio"
+            val cell = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(4, 6, 4, 6)
+                if (sel) background = cardBg(accentHex, "#2B060D", 14f, 2)
+                setOnClickListener {
+                    when (lbl) {
+                        "Home" -> {
+                            startActivity(Intent(this@RgbStudioActivity, MainActivity::class.java))
+                            finish()
+                        }
+                        "Keyboard" -> {
+                            try {
+                                val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+                                imm?.showInputMethodPicker()
+                            } catch (_: Exception) {
+                            }
+                        }
+                        "Studio" -> renderRgbStudio()
+                        "Store" -> startActivity(Intent(this@RgbStudioActivity, StudioActivity::class.java))
+                        "Profile" -> startActivity(Intent(this@RgbStudioActivity, UserProfileActivity::class.java))
+                    }
+                }
+            }
+            cell.addView(TextView(this).apply {
+                text = ic
+                textSize = 13f
+                gravity = Gravity.CENTER
+            })
+            cell.addView(TextView(this).apply {
+                text = lbl
+                setTextColor(if (sel) Color.WHITE else Color.LTGRAY)
+                textSize = 10f
+                typeface = if (sel) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                gravity = Gravity.CENTER
+            })
+            bottomBar.addView(cell, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                if (i > 0) leftMargin = 4
+            })
+        }
+        root.addView(bottomBar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = 12
+        })
 
         scroll.addView(root)
         setContentView(scroll)
     }
 
-    private fun rateLabel(v: Int): String = when {
-        v < 34 -> "Slow"
-        v < 67 -> "Medium"
-        else -> "High"
-    }
-
-    private fun cardDrawable(strokeHex: String): GradientDrawable = GradientDrawable().apply {
-        shape = GradientDrawable.RECTANGLE
-        cornerRadius = 20f
-        setColor(Color.parseColor("#120508"))
-        setStroke(4, Color.parseColor(strokeHex))
-    }
-
-    private fun pillDrawable(active: Boolean): GradientDrawable = GradientDrawable().apply {
-        shape = GradientDrawable.RECTANGLE
-        cornerRadius = 14f
-        setColor(Color.parseColor(if (active) "#FF2A3C" else "#16060A"))
-        setStroke(2, Color.parseColor("#FF2A3C"))
-    }
-
-    private fun syncKeyboard() {
-        try {
-            val i = Intent("com.shadow.kb.ACTION_SYNC_PREFS").apply {
-                setPackage(packageName)
+    private fun miniRow(keys: List<String>, strokeHex: String): LinearLayout {
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            keys.forEachIndexed { idx, k ->
+                addView(miniCell(k, strokeHex, 1f).apply {
+                    if (idx > 0) (layoutParams as? ViewGroup.MarginLayoutParams)?.leftMargin = 3
+                })
             }
-            sendBroadcast(i)
+        }
+    }
+
+    private fun miniCell(label: String, strokeHex: String, weight: Float): TextView {
+        return TextView(this).apply {
+            text = label
+            setTextColor(Color.WHITE)
+            textSize = 10f
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setPadding(2, 6, 2, 6)
+            background = cardBg(strokeHex, "#190409", 6f, 2)
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, weight)
+        }
+    }
+
+    private fun syncToKeyboard() {
+        try {
+            sendBroadcast(Intent("com.shadow.kb.ACTION_SYNC_PREFS").apply {
+                setPackage(packageName)
+            })
         } catch (_: Exception) {
+        }
+    }
+
+    private fun safeHex(raw: String?): String {
+        val c = raw ?: "#FF1E2D"
+        return try {
+            Color.parseColor(c)
+            c
+        } catch (_: Exception) {
+            "#FF1E2D"
+        }
+    }
+
+    private fun cardBg(strokeHex: String, fillHex: String, radius: Float, strokeW: Int): GradientDrawable {
+        return GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radius
+            setColor(Color.parseColor(fillHex))
+            setStroke(strokeW, Color.parseColor(strokeHex))
         }
     }
 }
