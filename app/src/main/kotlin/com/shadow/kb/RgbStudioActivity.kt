@@ -263,14 +263,25 @@ class RgbStudioActivity : AppCompatActivity() {
         })
 
         // Toggle Switches matching screenshot
-        val toggleSpecs = listOf(
-            Triple("⊞", "Per-Key Lighting" to "Customize individual keys", "pref_per_key_lighting", true),
-            Triple("🎵", "Sound Effects" to "Play key sounds", "pref_sound_effects", true),
-            Triple("📳", "Haptic Feedback" to "Vibrate on key press", "pref_haptic_feedback", true),
-            Triple("🚀", "X-Mode (Low Latency)" to "Ultra fast response", "pref_x_mode", true),
-            Triple("🍃", "Battery Saver" to "Reduce power usage", "pref_battery_saver", false)
+        data class ToggleSpec(
+            val icon: String,
+            val title: String,
+            val subtitle: String,
+            val prefKey: String,
+            val defaultVal: Boolean
         )
-        toggleSpecs.forEach { (ic, pair, key, defVal) ->
+        val toggleSpecs = listOf(
+            ToggleSpec("⊞", "Per-Key Lighting", "Customize individual keys", "pref_per_key_lighting", true),
+            ToggleSpec("🎵", "Sound Effects", "Play key sounds", "pref_sound_effects", true),
+            ToggleSpec("📳", "Haptic Feedback", "Vibrate on key press", "pref_haptic_feedback", true),
+            ToggleSpec("🚀", "X-Mode (Low Latency)", "Ultra fast response", "pref_x_mode", true),
+            ToggleSpec("🍃", "Battery Saver", "Reduce power usage", "pref_battery_saver", false)
+        )
+        toggleSpecs.forEach { spec ->
+            val ic = spec.icon
+            val pair = spec.title to spec.subtitle
+            val key = spec.prefKey
+            val defVal = spec.defaultVal
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
