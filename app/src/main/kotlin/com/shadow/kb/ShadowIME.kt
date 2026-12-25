@@ -554,4 +554,66 @@ class ShadowIME : InputMethodService() {
         } catch (_: Exception) {
         }
     }
+
+    private fun buildLetterKeysBlock(): android.widget.LinearLayout {
+        val container = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(6, 6, 6, 6)
+        }
+        val rows = listOf(
+            listOf("Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"),
+            listOf("A", "S", "D", "F", "G", "H", "J", "K", "L"),
+            listOf("⇧", "Z", "X", "C", "V", "B", "N", "M", "⌫")
+        )
+        rows.forEachIndexed { rIdx, keys ->
+            val rowView = android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER
+            }
+            keys.forEachIndexed { kIdx, label ->
+                val btn = android.widget.Button(this).apply {
+                    text = label
+                    setTextColor(android.graphics.Color.WHITE)
+                    textSize = 14f
+                    typeface = android.graphics.Typeface.DEFAULT_BOLD
+                    minWidth = 0
+                    minimumWidth = 0
+                    setPadding(2, 10, 2, 10)
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                        cornerRadius = 10f
+                        setColor(android.graphics.Color.parseColor("#1A0509"))
+                        setStroke(2, android.graphics.Color.parseColor("#FF2A3C"))
+                    }
+                    setOnClickListener {
+                        when (label) {
+                            "⌫" -> currentInputConnection?.deleteSurroundingText(1, 0)
+                            "⇧" -> {}
+                            else -> {
+                                val fontStyle = kbPrefs.getString("pref_font_style", "Basic - Sans serif") ?: "Basic - Sans serif"
+                                val out = try {
+                                    stylizeTextForFont(label.lowercase(), fontStyle)
+                                } catch (_: Exception) {
+                                    label.lowercase()
+                                }
+                                currentInputConnection?.commitText(out, 1)
+                            }
+                        }
+                    }
+                }
+                val lp = android.widget.LinearLayout.LayoutParams(0, 108, 1f).apply {
+                    if (kIdx > 0) leftMargin = 4
+                }
+                rowView.addView(btn, lp)
+            }
+            val rowLp = android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                if (rIdx > 0) topMargin = 6
+            }
+            container.addView(rowView, rowLp)
+        }
+        return container
+    }
 }
