@@ -29,5 +29,6 @@
                 android:resource="@xml/method" />
         </service>
             <activity android:name=".RgbStudioActivity" android:exported="false" />
+            <activity android:name=".UserProfileActivity" android:exported="false" />
     </application>
 </manifest>
