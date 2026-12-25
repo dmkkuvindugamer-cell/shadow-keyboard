@@ -504,7 +504,7 @@ class StudioActivity : AppCompatActivity() {
                     .putString("pref_rgb_accent_hex", l.third)
                     .apply()
                 syncToKeyboard()
-                Toast.makeText(this@MainActivityOrSelf(), "Applied ${l.first}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@StudioActivity, "Applied ${l.first}", Toast.LENGTH_SHORT).show()
                 renderStoreScreen()
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(6) })
             row.addView(themeItemCard(r.first, r.second, r.third, activeTheme == r.first) {
@@ -513,7 +513,7 @@ class StudioActivity : AppCompatActivity() {
                     .putString("pref_rgb_accent_hex", r.third)
                     .apply()
                 syncToKeyboard()
-                Toast.makeText(this@MainActivityOrSelf(), "Applied ${r.first}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@StudioActivity, "Applied ${r.first}", Toast.LENGTH_SHORT).show()
                 renderStoreScreen()
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(6) })
             root.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
