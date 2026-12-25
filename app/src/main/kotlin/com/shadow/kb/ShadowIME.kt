@@ -1,5 +1,6 @@
 package com.shadow.kb
 
+import android.app.AlertDialog
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -27,13 +28,22 @@ class ShadowIME : InputMethodService() {
         getSharedPreferences("shadow_kb_prefs", Context.MODE_PRIVATE)
     }
 
-    private var isSinhalaMode: Boolean
-        get() = kbPrefs.getBoolean("pref_sinhala_mode", true)
+    // Modes: "sinhala", "english", "singlish"
+    private var inputMode: String
+        get() = kbPrefs.getString("pref_input_mode", if (kbPrefs.getBoolean("pref_sinhala_mode", true)) "sinhala" else "english") ?: "sinhala"
         set(value) {
-            kbPrefs.edit().putBoolean("pref_sinhala_mode", value).apply()
+            kbPrefs.edit()
+                .putString("pref_input_mode", value)
+                .putBoolean("pref_sinhala_mode", value == "sinhala" || value == "singlish")
+                .apply()
         }
 
-    // Normal tap hal-kirima (virama) mode: true -> commits hal consonant (e.g., ක්, ම්, න්) on single tap
+    private var isSinhalaMode: Boolean
+        get() = inputMode == "sinhala" || inputMode == "singlish"
+        set(value) {
+            inputMode = if (value) "sinhala" else "english"
+        }
+
     private var autoHalOnTap: Boolean
         get() = kbPrefs.getBoolean("pref_sinhala_auto_hal", true)
         set(value) {
@@ -47,7 +57,6 @@ class ShadowIME : InputMethodService() {
     private var receiverRegistered = false
     private val singlishBuffer = StringBuilder()
 
-    // Key hints matching screenshot QWERTY layout
     private val sinhalaHintMap: Map<Char, String> = mapOf(
         'q' to "ද", 'w' to "ව", 'e' to "එ", 'r' to "ර", 't' to "ට",
         'y' to "ය", 'u' to "උ", 'i' to "ඉ", 'o' to "ඔ", 'p' to "ප",
@@ -57,7 +66,6 @@ class ShadowIME : InputMethodService() {
         'n' to "න", 'm' to "ම"
     )
 
-    // Base consonants that support hal-kirima ('්') and pillam combinations
     private val baseConsonants: Set<Char> = setOf(
         'ක', 'ඛ', 'ග', 'ඝ', 'ඟ',
         'ච', 'ඡ', 'ජ', 'ඣ', 'ඤ',
@@ -67,42 +75,27 @@ class ShadowIME : InputMethodService() {
         'ය', 'ර', 'ල', 'ව', 'ශ', 'ෂ', 'ස', 'හ', 'ළ', 'ෆ'
     )
 
-    private val vowelToPillam: Map<Char, String> = mapOf(
-        'ා' to "ා",
-        'ැ' to "ැ",
-        'ෑ' to "ෑ",
-        'ි' to "ි",
-        'ී' to "ී",
-        'ු' to "ු",
-        'ູ' to "ູ",
-        'ෙ' to "ෙ",
-        'ේ' to "ේ",
-        'ො' to "ො",
-        'ෝ' to "ෝ",
-        'ෞ' to "ෞ"
-    )
-
     private val singlishDictionary: Map<String, String> = mapOf(
+        "kohomada" to "කොහොමද",
+        "kohoma" to "කොහොම",
+        "koheda" to "කොහෙද",
+        "mama" to "මම",
+        "hondin" to "හොඳින්",
+        "innawa" to "ඉන්නවා",
         "amma" to "අම්මා",
         "appa" to "අප්පා",
-        "mama" to "මම",
         "oya" to "ඔයා",
         "api" to "අපි",
         "sinhala" to "සිංහල",
         "shadow" to "ශැඩෝ",
         "keyboard" to "කීබෝඩ්",
         "gedara" to "ගෙදර",
-        "kohomada" to "කොහොමද",
         "ela" to "එළ",
         "machan" to "මචං",
         "suba" to "සුබ",
         "pathum" to "පැතුම්",
-        "dan" to "දැන්",
-        "heta" to "හෙට",
-        "ada" to "අද",
         "enna" to "එන්න",
-        "yanna" to "යන්න",
-        "karanna" to "කරන්න"
+        "yanna" to "යන්න"
     )
 
     private val syncReceiver = object : BroadcastReceiver() {
@@ -141,159 +134,83 @@ class ShadowIME : InputMethodService() {
     }
 
     override fun onCreateInputView(): View {
-        val accentHex = safeAccentColor()
+        val primaryGlow = "#00E5FF"
+        val secondaryGlow = "#B537F2"
+        val panelFill = "#09081A"
+        val keyFill = "#110F2B"
+
         val mainContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#070103"))
+            setBackgroundColor(Color.parseColor("#060512"))
             setPadding(dp(6), dp(6), dp(6), dp(8))
         }
 
         tvStatus = TextView(this).apply {
-            setTextColor(Color.parseColor("#FF7A85"))
+            setTextColor(Color.parseColor("#80F3FF"))
             textSize = spScale(9.5f)
             typeface = Typeface.DEFAULT_BOLD
             setPadding(dp(4), 0, dp(4), dp(3))
         }
         mainContainer.addView(tvStatus)
 
-        // 1. Top Toolbar: Grid | EN/සිං Pill | Emoji | GIF | Clipboard | Palette | Gear | Mic | Down
-        val topBar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(5), dp(4), dp(5), dp(4))
-            background = keyDrawable("#120206", accentHex, dp(14).toFloat(), dp(2))
-        }
-
-        topBar.addView(Button(this).apply {
-            text = "⊞"
-            setTextColor(Color.WHITE)
-            textSize = spScale(12f)
-            minWidth = 0
-            minimumWidth = 0
-            setPadding(dp(2), dp(2), dp(2), dp(2))
-            background = keyDrawable("#1E040A", accentHex, dp(8).toFloat(), dp(1))
-            setOnClickListener { openStudioActivity() }
-        }, LinearLayout.LayoutParams(0, dp(38), 0.85f).apply { rightMargin = dp(3) })
-
-        val langPill = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            setPadding(dp(2), dp(2), dp(2), dp(2))
-            background = keyDrawable("#1A0308", accentHex, dp(10).toFloat(), dp(1))
-        }
-        langPill.addView(Button(this).apply {
-            text = "EN"
-            setTextColor(Color.WHITE)
-            textSize = spScale(10.5f)
-            typeface = Typeface.DEFAULT_BOLD
-            minWidth = 0
-            minimumWidth = 0
-            setPadding(dp(2), 0, dp(2), 0)
-            background = keyDrawable(if (!isSinhalaMode) "#E11D2E" else "#160307", accentHex, dp(8).toFloat(), dp(1))
-            setOnClickListener {
-                isSinhalaMode = false
-                singlishBuffer.clear()
-                rebuildKeyboardView()
-            }
-        }, LinearLayout.LayoutParams(0, dp(32), 1f))
-        langPill.addView(Button(this).apply {
-            text = "සිං"
-            setTextColor(Color.WHITE)
-            textSize = spScale(10.5f)
-            typeface = Typeface.DEFAULT_BOLD
-            minWidth = 0
-            minimumWidth = 0
-            setPadding(dp(2), 0, dp(2), 0)
-            background = keyDrawable(if (isSinhalaMode) "#E11D2E" else "#160307", accentHex, dp(8).toFloat(), dp(1))
-            setOnClickListener {
-                isSinhalaMode = true
-                rebuildKeyboardView()
-            }
-        }, LinearLayout.LayoutParams(0, dp(32), 1f).apply { leftMargin = dp(2) })
-        topBar.addView(langPill, LinearLayout.LayoutParams(0, dp(38), 1.75f).apply { rightMargin = dp(3) })
-
-        val midTools = listOf("😊", "GIF", "📋", "🎨", "⚙", "🎤", "⌄")
-        midTools.forEachIndexed { idx, label ->
-            val btn = Button(this).apply {
-                text = label
-                setTextColor(Color.WHITE)
-                textSize = spScale(if (label == "GIF") 9.5f else 12f)
-                typeface = Typeface.DEFAULT_BOLD
-                minWidth = 0
-                minimumWidth = 0
-                setPadding(dp(1), dp(2), dp(1), dp(2))
-                background = ColorDrawable(Color.TRANSPARENT)
-                setOnClickListener {
-                    when (label) {
-                        "😊" -> toggleIosEmojiPicker()
-                        "GIF" -> Toast.makeText(this@ShadowIME, "GIF Picker", Toast.LENGTH_SHORT).show()
-                        "📋" -> Toast.makeText(this@ShadowIME, "Clipboard", Toast.LENGTH_SHORT).show()
-                        "🎨", "⚙" -> openStudioActivity()
-                        "🎤" -> Toast.makeText(this@ShadowIME, "Voice Input", Toast.LENGTH_SHORT).show()
-                        "⌄" -> requestHideSelf(0)
-                    }
-                }
-            }
-            val lp = LinearLayout.LayoutParams(0, dp(38), 0.9f).apply {
-                if (idx > 0) leftMargin = dp(2)
-            }
-            topBar.addView(btn, lp)
-        }
-        mainContainer.addView(topBar)
-
-        // 2. Sinhala / Pillam / Hal Bar + Suggestions
+        // 1. Suggestion Strip: කොහොමද | කොහොම | කොහෙද | >
         val suggestBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(6), dp(3), dp(6), dp(3))
-            background = keyDrawable("#120206", accentHex, dp(12).toFloat(), dp(2))
+            setPadding(dp(8), dp(4), dp(8), dp(4))
+            background = neonBorder(panelFill, primaryGlow, secondaryGlow, dp(16).toFloat(), dp(2))
         }
 
-        val quickChips = if (isSinhalaMode) {
-            listOf(
-                if (autoHalOnTap) "හල්:ON" else "හල්:OFF",
-                "්", "ැ", "ෑ", "ි", "ී", "ු", "ෙ", "ො", "ං", "්‍ර"
-            )
+        val suggestions = if (inputMode == "english") {
+            listOf("Hello", "Shadow", "Keyboard")
         } else {
-            listOf("👑 Legend", "Shadow", "Keyboard")
+            listOf("කොහොමද", "කොහොම", "කොහෙද")
         }
 
-        quickChips.forEachIndexed { sIdx, chip ->
+        suggestions.forEachIndexed { idx, word ->
             suggestBar.addView(Button(this).apply {
-                text = chip
-                setTextColor(if (chip.startsWith("හල්:")) Color.parseColor("#FFD166") else Color.WHITE)
-                textSize = spScale(if (isSinhalaMode) 10.5f else 11.5f)
+                text = word
+                setTextColor(Color.WHITE)
+                textSize = spScale(12f)
                 typeface = Typeface.DEFAULT_BOLD
                 minWidth = 0
                 minimumWidth = 0
-                setPadding(dp(3), dp(1), dp(3), dp(1))
+                setPadding(dp(4), dp(1), dp(4), dp(1))
                 background = ColorDrawable(Color.TRANSPARENT)
                 setOnClickListener {
-                    when {
-                        chip.startsWith("හල්:") -> {
-                            autoHalOnTap = !autoHalOnTap
-                            rebuildKeyboardView()
-                        }
-                        chip == "්‍ර" -> applyRakaraOrYansa("්‍ර")
-                        else -> applySinhalaOrStyledToken(chip)
-                    }
+                    singlishBuffer.clear()
+                    commitStyledText("$word ")
                 }
-            }, LinearLayout.LayoutParams(0, dp(34), if (chip.startsWith("හල්:")) 1.35f else 1f))
+            }, LinearLayout.LayoutParams(0, dp(34), 1f))
 
-            if (sIdx < quickChips.lastIndex) {
+            if (idx < suggestions.lastIndex) {
                 suggestBar.addView(View(this).apply {
-                    setBackgroundColor(Color.parseColor("#552229"))
-                }, LinearLayout.LayoutParams(dp(1), dp(18)))
+                    setBackgroundColor(Color.parseColor("#3B356B"))
+                }, LinearLayout.LayoutParams(dp(1), dp(20)))
             }
         }
+
+        suggestBar.addView(Button(this).apply {
+            text = ">"
+            setTextColor(Color.parseColor("#80F3FF"))
+            textSize = spScale(14f)
+            typeface = Typeface.DEFAULT_BOLD
+            minWidth = 0
+            minimumWidth = 0
+            setPadding(dp(4), dp(1), dp(4), dp(1))
+            background = ColorDrawable(Color.TRANSPARENT)
+            setOnClickListener {
+                autoHalOnTap = !autoHalOnTap
+                rebuildKeyboardView()
+            }
+        }, LinearLayout.LayoutParams(0, dp(34), 0.45f))
+
         mainContainer.addView(
             suggestBar,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(4)
-            }
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         )
 
-        // 3. Number Row: 1 2 3 4 5 6 7 8 9 0
+        // 2. Number Row: 1 2 3 4 5 6 7 8 9 0
         val numRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
@@ -307,7 +224,7 @@ class ShadowIME : InputMethodService() {
                 minWidth = 0
                 minimumWidth = 0
                 setPadding(dp(1), dp(2), dp(1), dp(2))
-                background = keyDrawable("#190409", accentHex, dp(9).toFloat(), dp(1))
+                background = neonBorder(keyFill, primaryGlow, secondaryGlow, dp(9).toFloat(), dp(1))
                 setOnClickListener { commitStyledText(n) }
             }, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
                 if (i > 0) leftMargin = dp(3)
@@ -316,160 +233,94 @@ class ShadowIME : InputMethodService() {
         mainContainer.addView(
             numRow,
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(4)
+                topMargin = dp(5)
             }
         )
 
-        // 4. QWERTY Rows + Red Action Keys
+        // 3. QWERTY Rows (q-p, a-l, shift + z-m + backspace)
         mainContainer.addView(
-            buildGamingQwertyBlock(accentHex),
+            buildCyberQwertyBlock(keyFill, primaryGlow, secondaryGlow),
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(4)
+                topMargin = dp(5)
             }
         )
 
-        // 5. ?123 | 😊 | Z X C V B N M | . | Red Enter
-        val row4 = LinearLayout(this).apply {
+        // 4. Bottom Row: 🌐 | 😊 | SHADOW | .?123 | ↵
+        val bottomRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        row4.addView(Button(this).apply {
-            text = "?123"
-            setTextColor(Color.WHITE)
-            textSize = spScale(10f)
-            typeface = Typeface.DEFAULT_BOLD
-            minWidth = 0
-            minimumWidth = 0
-            setPadding(dp(1), dp(2), dp(1), dp(2))
-            background = keyDrawable("#1A040A", accentHex, dp(9).toFloat(), dp(1))
-            setOnClickListener { commitStyledText("?123 ") }
-        }, LinearLayout.LayoutParams(0, dp(46), 1.25f).apply { rightMargin = dp(3) })
 
-        row4.addView(Button(this).apply {
-            text = "😊"
-            setTextColor(Color.WHITE)
-            textSize = spScale(13f)
-            minWidth = 0
-            minimumWidth = 0
-            setPadding(dp(1), dp(2), dp(1), dp(2))
-            background = keyDrawable("#1A040A", accentHex, dp(9).toFloat(), dp(1))
-            setOnClickListener { toggleIosEmojiPicker() }
-        }, LinearLayout.LayoutParams(0, dp(46), 1.05f).apply { rightMargin = dp(3) })
-
-        listOf("Z", "X", "C", "V", "B", "N", "M").forEach { k ->
-            row4.addView(
-                makeLetterKey(k, accentHex),
-                LinearLayout.LayoutParams(0, dp(46), 1f).apply { rightMargin = dp(3) }
-            )
-        }
-
-        row4.addView(Button(this).apply {
-            text = "."
-            setTextColor(Color.WHITE)
-            textSize = spScale(14f)
-            typeface = Typeface.DEFAULT_BOLD
-            minWidth = 0
-            minimumWidth = 0
-            setPadding(dp(1), dp(2), dp(1), dp(2))
-            background = keyDrawable("#1A040A", accentHex, dp(9).toFloat(), dp(1))
-            setOnClickListener { commitStyledText(".") }
-        }, LinearLayout.LayoutParams(0, dp(46), 0.9f).apply { rightMargin = dp(3) })
-
-        row4.addView(Button(this).apply {
-            text = "↵"
-            setTextColor(Color.WHITE)
-            textSize = spScale(15f)
-            typeface = Typeface.DEFAULT_BOLD
-            minWidth = 0
-            minimumWidth = 0
-            setPadding(dp(1), dp(2), dp(1), dp(2))
-            background = keyDrawable("#C81424", "#FF3B4C", dp(9).toFloat(), dp(1))
-            setOnClickListener {
-                flushSinglishWordIfAny()
-                currentInputConnection?.commitText("\n", 1)
-            }
-        }, LinearLayout.LayoutParams(0, dp(46), 1.25f))
-
-        mainContainer.addView(
-            row4,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(4)
-            }
-        )
-
-        // 6. Bottom Bar: KB | Globe | 👑 Shadow Keyboard | ••• | KB
-        val bottomBar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        bottomBar.addView(Button(this).apply {
-            text = "⌨"
-            setTextColor(Color.WHITE)
-            textSize = spScale(14f)
-            minWidth = 0
-            minimumWidth = 0
-            setPadding(dp(1), dp(2), dp(1), dp(2))
-            background = keyDrawable("#170308", accentHex, dp(10).toFloat(), dp(1))
-            setOnClickListener { showImePicker() }
-        }, LinearLayout.LayoutParams(0, dp(46), 1.25f).apply { rightMargin = dp(4) })
-
-        bottomBar.addView(Button(this).apply {
+        bottomRow.addView(Button(this).apply {
             text = "🌐"
             setTextColor(Color.WHITE)
             textSize = spScale(14f)
             minWidth = 0
             minimumWidth = 0
             setPadding(dp(1), dp(2), dp(1), dp(2))
-            background = keyDrawable("#170308", accentHex, dp(10).toFloat(), dp(1))
-            setOnClickListener {
-                isSinhalaMode = !isSinhalaMode
-                singlishBuffer.clear()
-                rebuildKeyboardView()
-            }
-        }, LinearLayout.LayoutParams(0, dp(46), 1.25f).apply { rightMargin = dp(4) })
+            background = neonBorder(keyFill, primaryGlow, secondaryGlow, dp(12).toFloat(), dp(2))
+            setOnClickListener { showLanguageModeSelector() }
+        }, LinearLayout.LayoutParams(0, dp(46), 1.15f).apply { rightMargin = dp(4) })
 
-        bottomBar.addView(Button(this).apply {
-            text = if (isSinhalaMode) "👑 සිංහල Keyboard" else "👑 Shadow Keyboard"
-            setTextColor(Color.WHITE)
-            textSize = spScale(13f)
-            typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD_ITALIC)
-            minWidth = 0
-            minimumWidth = 0
-            setPadding(dp(4), dp(2), dp(4), dp(2))
-            background = keyDrawable("#160307", accentHex, dp(12).toFloat(), dp(2))
-            setOnClickListener {
-                flushSinglishWordIfAny()
-                commitStyledText(" ")
-            }
-        }, LinearLayout.LayoutParams(0, dp(46), 4.2f).apply { rightMargin = dp(4) })
-
-        bottomBar.addView(Button(this).apply {
-            text = "•••"
-            setTextColor(Color.WHITE)
-            textSize = spScale(12f)
-            typeface = Typeface.DEFAULT_BOLD
-            minWidth = 0
-            minimumWidth = 0
-            setPadding(dp(1), dp(2), dp(1), dp(2))
-            background = keyDrawable("#170308", accentHex, dp(10).toFloat(), dp(1))
-            setOnClickListener { openStudioActivity() }
-        }, LinearLayout.LayoutParams(0, dp(46), 1.25f).apply { rightMargin = dp(4) })
-
-        bottomBar.addView(Button(this).apply {
-            text = "⌨"
+        bottomRow.addView(Button(this).apply {
+            text = "😊"
             setTextColor(Color.WHITE)
             textSize = spScale(14f)
             minWidth = 0
             minimumWidth = 0
             setPadding(dp(1), dp(2), dp(1), dp(2))
-            background = keyDrawable("#170308", accentHex, dp(10).toFloat(), dp(1))
-            setOnClickListener { showImePicker() }
+            background = neonBorder(keyFill, primaryGlow, secondaryGlow, dp(12).toFloat(), dp(2))
+            setOnClickListener { toggleIosEmojiPicker() }
+        }, LinearLayout.LayoutParams(0, dp(46), 1.05f).apply { rightMargin = dp(4) })
+
+        bottomRow.addView(Button(this).apply {
+            text = "SHADOW"
+            setTextColor(Color.WHITE)
+            textSize = spScale(13f)
+            typeface = Typeface.DEFAULT_BOLD
+            minWidth = 0
+            minimumWidth = 0
+            setPadding(dp(6), dp(2), dp(6), dp(2))
+            background = neonBorder(keyFill, primaryGlow, secondaryGlow, dp(14).toFloat(), dp(2))
+            setOnClickListener {
+                flushSinglishIfMatched()
+                singlishBuffer.clear()
+                commitStyledText(" ")
+            }
+        }, LinearLayout.LayoutParams(0, dp(46), 4.0f).apply { rightMargin = dp(4) })
+
+        bottomRow.addView(Button(this).apply {
+            text = ".?123"
+            setTextColor(Color.WHITE)
+            textSize = spScale(10.5f)
+            typeface = Typeface.DEFAULT_BOLD
+            minWidth = 0
+            minimumWidth = 0
+            setPadding(dp(2), dp(2), dp(2), dp(2))
+            background = neonBorder(keyFill, primaryGlow, secondaryGlow, dp(12).toFloat(), dp(2))
+            setOnClickListener { commitStyledText("?123 ") }
+        }, LinearLayout.LayoutParams(0, dp(46), 1.25f).apply { rightMargin = dp(4) })
+
+        bottomRow.addView(Button(this).apply {
+            text = "↵"
+            setTextColor(Color.WHITE)
+            textSize = spScale(15f)
+            typeface = Typeface.DEFAULT_BOLD
+            minWidth = 0
+            minimumWidth = 0
+            setPadding(dp(2), dp(2), dp(2), dp(2))
+            background = neonBorder("#241142", secondaryGlow, primaryGlow, dp(12).toFloat(), dp(2))
+            setOnClickListener {
+                flushSinglishIfMatched()
+                singlishBuffer.clear()
+                currentInputConnection?.commitText("\n", 1)
+            }
         }, LinearLayout.LayoutParams(0, dp(46), 1.25f))
 
         mainContainer.addView(
-            bottomBar,
+            bottomRow,
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(4)
+                topMargin = dp(5)
             }
         )
 
@@ -478,240 +329,260 @@ class ShadowIME : InputMethodService() {
         return mainContainer
     }
 
-    private fun buildGamingQwertyBlock(strokeHex: String): LinearLayout {
+    private fun buildCyberQwertyBlock(keyFill: String, primaryGlow: String, secondaryGlow: String): LinearLayout {
         val block = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
         }
 
+        // Row 1: q w e r t y u i o p
         val r1 = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        listOf("q", "w", "e", "r", "t", "y", "u", "i", "o", "p").forEachIndexed { idx, k ->
+            r1.addView(
+                makeCyberKey(k, keyFill, primaryGlow, secondaryGlow),
+                LinearLayout.LayoutParams(0, dp(46), 1f).apply {
+                    if (idx > 0) leftMargin = dp(3)
+                }
+            )
+        }
+        block.addView(r1)
+
+        // Row 2: a s d f g h j k l
+        val r2 = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        listOf("a", "s", "d", "f", "g", "h", "j", "k", "l").forEachIndexed { idx, k ->
+            r2.addView(
+                makeCyberKey(k, keyFill, primaryGlow, secondaryGlow),
+                LinearLayout.LayoutParams(0, dp(46), 1f).apply {
+                    if (idx > 0) leftMargin = dp(3)
+                }
+            )
+        }
+        block.addView(
+            r2,
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(5)
+                marginStart = dp(10)
+                marginEnd = dp(10)
+            }
+        )
+
+        // Row 3: Shift + z x c v b n m + Backspace
+        val r3 = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        listOf("Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P").forEach { k ->
-            r1.addView(
-                makeLetterKey(k, strokeHex),
-                LinearLayout.LayoutParams(0, dp(48), 1f).apply { rightMargin = dp(3) }
-            )
-        }
-        r1.addView(Button(this).apply {
-            text = "⌫"
+        r3.addView(Button(this).apply {
+            text = "⇧"
             setTextColor(Color.WHITE)
             textSize = spScale(14f)
             typeface = Typeface.DEFAULT_BOLD
             minWidth = 0
             minimumWidth = 0
             setPadding(dp(1), dp(2), dp(1), dp(2))
-            background = keyDrawable("#C81424", "#FF3B4C", dp(9).toFloat(), dp(1))
+            background = neonBorder(if (isUpperCase) "#2C124D" else keyFill, primaryGlow, secondaryGlow, dp(10).toFloat(), dp(2))
+            setOnClickListener {
+                isUpperCase = !isUpperCase
+                rebuildKeyboardView()
+            }
+        }, LinearLayout.LayoutParams(0, dp(46), 1.25f).apply { rightMargin = dp(3) })
+
+        listOf("z", "x", "c", "v", "b", "n", "m").forEach { k ->
+            r3.addView(
+                makeCyberKey(k, keyFill, primaryGlow, secondaryGlow),
+                LinearLayout.LayoutParams(0, dp(46), 1f).apply { rightMargin = dp(3) }
+            )
+        }
+
+        r3.addView(Button(this).apply {
+            text = "⌫"
+            setTextColor(Color.WHITE)
+            textSize = spScale(13f)
+            typeface = Typeface.DEFAULT_BOLD
+            minWidth = 0
+            minimumWidth = 0
+            setPadding(dp(1), dp(2), dp(1), dp(2))
+            background = neonBorder(keyFill, primaryGlow, secondaryGlow, dp(10).toFloat(), dp(2))
             setOnClickListener {
                 if (singlishBuffer.isNotEmpty()) {
                     singlishBuffer.deleteCharAt(singlishBuffer.lastIndex)
                 }
                 currentInputConnection?.deleteSurroundingText(1, 0)
             }
-        }, LinearLayout.LayoutParams(0, dp(48), 1.25f))
-        block.addView(r1)
-
-        val r2 = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        r2.addView(Button(this).apply {
-            text = "⬆"
-            setTextColor(Color.WHITE)
-            textSize = spScale(14f)
-            typeface = Typeface.DEFAULT_BOLD
-            minWidth = 0
-            minimumWidth = 0
-            setPadding(dp(1), dp(2), dp(1), dp(2))
-            background = keyDrawable(if (isUpperCase) "#FF2A3C" else "#B81220", "#FF3B4C", dp(9).toFloat(), dp(1))
-            setOnClickListener {
-                isUpperCase = !isUpperCase
-                rebuildKeyboardView()
-            }
-        }, LinearLayout.LayoutParams(0, dp(48), 1.25f).apply { rightMargin = dp(3) })
-
-        listOf("A", "S", "D", "F", "G", "H", "J", "K", "L").forEach { k ->
-            r2.addView(
-                makeLetterKey(k, strokeHex),
-                LinearLayout.LayoutParams(0, dp(48), 1f).apply { rightMargin = dp(3) }
-            )
-        }
-
-        r2.addView(Button(this).apply {
-            text = "↵"
-            setTextColor(Color.WHITE)
-            textSize = spScale(15f)
-            typeface = Typeface.DEFAULT_BOLD
-            minWidth = 0
-            minimumWidth = 0
-            setPadding(dp(1), dp(2), dp(1), dp(2))
-            background = keyDrawable("#C81424", "#FF3B4C", dp(9).toFloat(), dp(1))
-            setOnClickListener {
-                flushSinglishWordIfAny()
-                currentInputConnection?.commitText("\n", 1)
-            }
-        }, LinearLayout.LayoutParams(0, dp(48), 1.25f))
+        }, LinearLayout.LayoutParams(0, dp(46), 1.25f))
 
         block.addView(
-            r2,
+            r3,
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(4)
+                topMargin = dp(5)
             }
         )
 
         return block
     }
 
-    private fun makeLetterKey(upperLabel: String, strokeHex: String): Button {
-        val lowerCh = upperLabel.lowercase().firstOrNull()
+    private fun makeCyberKey(lowerChStr: String, keyFill: String, primaryGlow: String, secondaryGlow: String): Button {
+        val lowerCh = lowerChStr.firstOrNull()
         val hintChar = if (lowerCh != null) sinhalaHintMap[lowerCh] else null
-        val display = if (isSinhalaMode && lowerCh != null && hintChar != null) {
-            if (autoHalOnTap && hintChar.firstOrNull() in baseConsonants) {
-                "$lowerCh\n${hintChar}්"
-            } else {
-                "$lowerCh\n$hintChar"
+
+        val labelText = when (inputMode) {
+            "sinhala" -> {
+                if (lowerCh != null && hintChar != null) {
+                    if (autoHalOnTap && hintChar.firstOrNull() in baseConsonants) "${hintChar}්" else hintChar
+                } else {
+                    lowerChStr
+                }
             }
-        } else if (isUpperCase) {
-            upperLabel.uppercase()
-        } else {
-            upperLabel.lowercase()
+            "singlish" -> {
+                if (lowerCh != null && hintChar != null) "$lowerChStr\n$hintChar" else lowerChStr
+            }
+            else -> {
+                if (isUpperCase) lowerChStr.uppercase() else lowerChStr
+            }
         }
 
         return Button(this).apply {
-            text = display
+            text = labelText
             setTextColor(Color.WHITE)
-            textSize = spScale(if (isSinhalaMode) 10.5f else 13f)
+            textSize = spScale(if (inputMode == "singlish") 10.5f else 13f)
             typeface = Typeface.DEFAULT_BOLD
             minWidth = 0
             minimumWidth = 0
             setPadding(dp(1), dp(1), dp(1), dp(1))
-            background = keyDrawable("#190409", strokeHex, dp(9).toFloat(), dp(1))
+            background = neonBorder(keyFill, primaryGlow, secondaryGlow, dp(9).toFloat(), dp(1))
             setOnClickListener {
                 if (lowerCh == null) return@setOnClickListener
-                if (isSinhalaMode) {
-                    handleSinhalaKeyTap(lowerCh)
-                } else {
-                    val out = if (isUpperCase) upperLabel.uppercase() else upperLabel.lowercase()
-                    commitStyledText(out)
+                when (inputMode) {
+                    "sinhala" -> handleSinhalaDirectKey(lowerCh)
+                    "singlish" -> handleSinglishKey(lowerCh)
+                    else -> {
+                        val out = if (isUpperCase) lowerChStr.uppercase() else lowerChStr
+                        commitStyledText(out)
+                    }
                 }
             }
         }
     }
 
-    private fun handleSinhalaKeyTap(lowerCh: Char) {
+    private fun handleSinhalaDirectKey(lowerCh: Char) {
         val ic = currentInputConnection ?: return
-        singlishBuffer.append(lowerCh)
-
-        // 1. Check exact Singlish word match (e.g., "amma", "sinhala", "kohomada")
-        val bufStr = singlishBuffer.toString().lowercase()
-        val matchedWord = singlishDictionary[bufStr]
-        if (matchedWord != null) {
-            ic.deleteSurroundingText(singlishBuffer.length - 1, 0)
-            ic.commitText(stylizeTextForFont(matchedWord, currentFont()), 1)
-            singlishBuffer.clear()
-            return
-        }
-
         val mapped = sinhalaHintMap[lowerCh] ?: lowerCh.toString()
-        val before = ic.getTextBeforeCursor(4, 0)?.toString().orEmpty()
+        val before = ic.getTextBeforeCursor(2, 0)?.toString().orEmpty()
 
-        // 2. If user types 'a' or 'e' or 'i' or 'o' or 'u' after a consonant + hal ('ක්' + 'a' -> 'ක', 'ක්' + 'e' -> 'කෙ', 'ක්' + 'i' -> 'කි')
+        // If a hal consonant is already before cursor and user presses a vowel key (a/e/i/o/u), combine pillam
         if (before.endsWith("්") && before.length >= 2) {
-            val baseChar = before[before.length - 2]
-            if (baseChar in baseConsonants) {
+            val base = before[before.length - 2]
+            if (base in baseConsonants) {
                 when (lowerCh) {
                     'a' -> {
                         ic.deleteSurroundingText(1, 0)
-                        ic.commitText(stylizeTextForFont(baseChar.toString(), currentFont()), 1)
+                        ic.commitText(stylizeTextForFont(base.toString(), currentFont()), 1)
                         return
                     }
                     'e' -> {
                         ic.deleteSurroundingText(1, 0)
-                        ic.commitText(stylizeTextForFont("${baseChar}ෙ", currentFont()), 1)
+                        ic.commitText(stylizeTextForFont("${base}ෙ", currentFont()), 1)
                         return
                     }
                     'i' -> {
                         ic.deleteSurroundingText(1, 0)
-                        ic.commitText(stylizeTextForFont("${baseChar}ි", currentFont()), 1)
+                        ic.commitText(stylizeTextForFont("${base}ි", currentFont()), 1)
                         return
                     }
                     'u' -> {
                         ic.deleteSurroundingText(1, 0)
-                        ic.commitText(stylizeTextForFont("${baseChar}ු", currentFont()), 1)
+                        ic.commitText(stylizeTextForFont("${base}ු", currentFont()), 1)
                         return
                     }
                     'o' -> {
                         ic.deleteSurroundingText(1, 0)
-                        ic.commitText(stylizeTextForFont("${baseChar}ො", currentFont()), 1)
+                        ic.commitText(stylizeTextForFont("${base}ො", currentFont()), 1)
                         return
                     }
                 }
             }
         }
 
-        // 3. Normal tap: if autoHalOnTap is ON and mapped char is a consonant, add hal ('්') automatically
         val firstCh = mapped.firstOrNull()
-        val tokenToCommit = if (autoHalOnTap && firstCh != null && firstCh in baseConsonants && !mapped.endsWith("්")) {
+        val token = if (autoHalOnTap && firstCh != null && firstCh in baseConsonants && !mapped.endsWith("්")) {
             "${firstCh}්"
         } else {
             mapped
         }
-        commitStyledText(tokenToCommit)
-    }
-
-    private fun applyRakaraOrYansa(marker: String) {
-        val ic = currentInputConnection ?: return
-        val before = ic.getTextBeforeCursor(3, 0)?.toString().orEmpty()
-        if (before.isNotEmpty()) {
-            val last = before.last()
-            if (last == '්') {
-                ic.commitText(stylizeTextForFont(marker, currentFont()), 1)
-                return
-            }
-            if (last in baseConsonants) {
-                ic.commitText(stylizeTextForFont("්$marker", currentFont()), 1)
-                return
-            }
-        }
-        commitStyledText(marker)
-    }
-
-    private fun applySinhalaOrStyledToken(token: String) {
-        if (!isSinhalaMode) {
-            commitStyledText("$token ")
-            return
-        }
-        val ic = currentInputConnection ?: return
-        if (token in vowelToPillam.values) {
-            val before = ic.getTextBeforeCursor(2, 0)?.toString().orEmpty()
-            if (before.endsWith("්") && before.length >= 2) {
-                val base = before[before.length - 2]
-                if (base in baseConsonants) {
-                    ic.deleteSurroundingText(1, 0)
-                    ic.commitText(stylizeTextForFont("$base$token", currentFont()), 1)
-                    return
-                }
-            }
-        }
         commitStyledText(token)
     }
 
-    private fun flushSinglishWordIfAny() {
-        singlishBuffer.clear()
+    private fun handleSinglishKey(lowerCh: Char) {
+        val ic = currentInputConnection ?: return
+        singlishBuffer.append(lowerCh)
+        val buf = singlishBuffer.toString().lowercase()
+        val matched = singlishDictionary[buf]
+        if (matched != null) {
+            ic.deleteSurroundingText(singlishBuffer.length - 1, 0)
+            ic.commitText(stylizeTextForFont(matched, currentFont()), 1)
+            singlishBuffer.clear()
+            return
+        }
+        handleSinhalaDirectKey(lowerCh)
+    }
+
+    private fun flushSinglishIfMatched() {
+        val ic = currentInputConnection ?: return
+        val buf = singlishBuffer.toString().lowercase()
+        val matched = singlishDictionary[buf]
+        if (matched != null && buf.isNotEmpty()) {
+            ic.deleteSurroundingText(buf.length, 0)
+            ic.commitText(stylizeTextForFont(matched, currentFont()), 1)
+        }
+    }
+
+    private fun showLanguageModeSelector() {
+        try {
+            val modes = arrayOf("සිංහල", "English", "Singlish")
+            val checkedIndex = when (inputMode) {
+                "sinhala" -> 0
+                "english" -> 1
+                else -> 2
+            }
+            val dialog = AlertDialog.Builder(this)
+                .setTitle("Language / Mode")
+                .setSingleChoiceItems(modes, checkedIndex) { dlg, which ->
+                    inputMode = when (which) {
+                        0 -> "sinhala"
+                        1 -> "english"
+                        else -> "singlish"
+                    }
+                    singlishBuffer.clear()
+                    dlg.dismiss()
+                    rebuildKeyboardView()
+                }
+                .create()
+            dialog.window?.let { w ->
+                val token = rootView?.windowToken
+                if (token != null) {
+                    val lp = w.attributes
+                    lp.type = android.view.WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG
+                    lp.token = token
+                    w.attributes = lp
+                }
+            }
+            dialog.show()
+        } catch (_: Exception) {
+            inputMode = when (inputMode) {
+                "sinhala" -> "english"
+                "english" -> "singlish"
+                else -> "sinhala"
+            }
+            rebuildKeyboardView()
+        }
     }
 
     private fun currentFont(): String {
         return kbPrefs.getString("pref_font_style", "Basic - Sans serif") ?: "Basic - Sans serif"
-    }
-
-    private fun openStudioActivity() {
-        try {
-            val intent = Intent(this, StudioActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            startActivity(intent)
-        } catch (_: Exception) {
-        }
     }
 
     private fun showImePicker() {
@@ -732,8 +603,7 @@ class ShadowIME : InputMethodService() {
 
     private fun commitStyledText(rawText: String) {
         val ic = currentInputConnection ?: return
-        val styled = stylizeTextForFont(rawText, currentFont())
-        ic.commitText(styled, 1)
+        ic.commitText(stylizeTextForFont(rawText, currentFont()), 1)
     }
 
     private fun stylizeTextForFont(input: String, fontStyle: String): String {
@@ -809,7 +679,7 @@ class ShadowIME : InputMethodService() {
                 }
 
             val strip = HorizontalScrollView(this).apply {
-                setBackgroundColor(Color.parseColor("#140307"))
+                setBackgroundColor(Color.parseColor("#0D0A24"))
             }
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -823,7 +693,7 @@ class ShadowIME : InputMethodService() {
                     minWidth = 0
                     minimumWidth = 0
                     setPadding(dp(8), dp(2), dp(8), dp(2))
-                    setBackgroundColor(Color.parseColor("#22050B"))
+                    setBackgroundColor(Color.parseColor("#1A143D"))
                     setTextColor(Color.WHITE)
                     setOnClickListener { currentInputConnection?.commitText(emo, 1) }
                 }
@@ -847,24 +717,17 @@ class ShadowIME : InputMethodService() {
 
     private fun reloadShadowKeyboardSettings() {
         try {
-            val activeTab = kbPrefs.getString("pref_active_studio_tab", "RGB Studio") ?: "RGB Studio"
-            val rgbMode = kbPrefs.getString("pref_rgb_mode", "Rainbow Wave") ?: "Rainbow Wave"
+            val modeText = when (inputMode) {
+                "sinhala" -> "සිංහල (${if (autoHalOnTap) "හල්" else "සාමාන්‍ය"})"
+                "singlish" -> "Singlish"
+                else -> "English"
+            }
+            val rgbMode = kbPrefs.getString("pref_rgb_mode", "Color Cycle") ?: "Color Cycle"
             val font = currentFont()
-            val modeLabel = if (isSinhalaMode) "සිං(${if (autoHalOnTap) "හල්" else "සාමාන්‍ය"})" else "EN"
             if (::tvStatus.isInitialized) {
-                tvStatus.text = "$modeLabel • $rgbMode • $activeTab • $font"
+                tvStatus.text = "SHADOW • $modeText • $rgbMode • $font"
             }
         } catch (_: Exception) {
-        }
-    }
-
-    private fun safeAccentColor(): String {
-        val hex = kbPrefs.getString("pref_rgb_accent_hex", "#FF2A3C") ?: "#FF2A3C"
-        return try {
-            Color.parseColor(hex)
-            hex
-        } catch (_: Exception) {
-            "#FF2A3C"
         }
     }
 
@@ -881,12 +744,16 @@ class ShadowIME : InputMethodService() {
         return baseSp * scale
     }
 
-    private fun keyDrawable(fillHex: String, strokeHex: String, radius: Float, strokeWidth: Int): GradientDrawable {
-        return GradientDrawable().apply {
+    private fun neonBorder(fillHex: String, startHex: String, endHex: String, radius: Float, strokeWidth: Int): GradientDrawable {
+        return GradientDrawable(
+            GradientDrawable.Orientation.LEFT_RIGHT,
+            intArrayOf(Color.parseColor(startHex), Color.parseColor(endHex))
+        ).apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = radius
+            // Inner dark fill inset so neon gradient forms glowing border
             setColor(Color.parseColor(fillHex))
-            setStroke(strokeWidth, Color.parseColor(strokeHex))
+            setStroke(strokeWidth, Color.parseColor(startHex))
         }
     }
 }
