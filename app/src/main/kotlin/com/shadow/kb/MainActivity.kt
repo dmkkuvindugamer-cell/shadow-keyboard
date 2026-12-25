@@ -51,6 +51,7 @@ class MainActivity : AppCompatActivity() {
 
         val scroll = ScrollView(this).apply {
             setBackgroundColor(Color.parseColor("#060103"))
+            isFillViewport = true
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
@@ -59,7 +60,7 @@ class MainActivity : AppCompatActivity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(14, 14, 14, 24)
+            setPadding(dp(14), dp(14), dp(14), dp(22))
         }
 
         // Top Bar: Menu + SHADOW KEYBOARD + ULTIMATE PRO badge
@@ -70,12 +71,12 @@ class MainActivity : AppCompatActivity() {
         topRow.addView(Button(this).apply {
             text = "☰"
             setTextColor(Color.WHITE)
-            textSize = 16f
+            textSize = spScale(15f)
             background = cardBg("#6B1622", "#170307", 12f, 2)
             setOnClickListener {
                 startActivity(Intent(this@MainActivity, StudioActivity::class.java))
             }
-        }, LinearLayout.LayoutParams(78, 78))
+        }, LinearLayout.LayoutParams(dp(44), dp(44)))
 
         val titleCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -84,14 +85,14 @@ class MainActivity : AppCompatActivity() {
         titleCol.addView(TextView(this).apply {
             text = "SHADOW KEYBOARD"
             setTextColor(Color.parseColor("#FF2A3C"))
-            textSize = 21f
+            textSize = spScale(20f)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
         })
         titleCol.addView(TextView(this).apply {
             text = "TYPE LIKE A LEGEND"
             setTextColor(Color.LTGRAY)
-            textSize = 10f
+            textSize = spScale(9.5f)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
         })
@@ -100,7 +101,7 @@ class MainActivity : AppCompatActivity() {
         topRow.addView(TextView(this).apply {
             text = "👑\nULTIMATE\nPRO"
             setTextColor(Color.parseColor("#FFD166"))
-            textSize = 9f
+            textSize = spScale(8.5f)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             setPadding(8, 6, 8, 6)
@@ -128,7 +129,7 @@ class MainActivity : AppCompatActivity() {
         statusCard.addView(TextView(this).apply {
             text = if (enabled) "✓" else "!"
             setTextColor(Color.parseColor("#00E676"))
-            textSize = 18f
+            textSize = spScale(17f)
             typeface = Typeface.DEFAULT_BOLD
             setPadding(0, 0, 10, 0)
         })
@@ -136,20 +137,20 @@ class MainActivity : AppCompatActivity() {
         stCol.addView(TextView(this).apply {
             text = if (enabled) "Keyboard Enabled" else "Enable Shadow KB"
             setTextColor(Color.parseColor("#00E676"))
-            textSize = 13f
+            textSize = spScale(12.5f)
             typeface = Typeface.DEFAULT_BOLD
         })
         stCol.addView(TextView(this).apply {
             text = if (enabled) "Ready to type!" else "Tap to enable in Settings"
             setTextColor(Color.LTGRAY)
-            textSize = 10f
+            textSize = spScale(9.5f)
         })
         statusCard.addView(stCol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
         val quickTestBtn = Button(this).apply {
             text = "⚡ Quick Test >"
             setTextColor(Color.WHITE)
-            textSize = 11f
+            textSize = spScale(10.5f)
             typeface = Typeface.DEFAULT_BOLD
             background = cardBg("#FF2A3C", "#4A0712", 16f, 2)
             setOnClickListener { showQuickTestDialog() }
@@ -160,7 +161,7 @@ class MainActivity : AppCompatActivity() {
         )
         statusRow.addView(
             quickTestBtn,
-            LinearLayout.LayoutParams(0, 82, 0.85f)
+            LinearLayout.LayoutParams(0, dp(48), 0.85f)
         )
         root.addView(
             statusRow,
@@ -217,7 +218,7 @@ class MainActivity : AppCompatActivity() {
         statsBox.addView(TextView(this).apply {
             text = "📊 Your Stats"
             setTextColor(Color.WHITE)
-            textSize = 11f
+            textSize = spScale(10.5f)
             typeface = Typeface.DEFAULT_BOLD
         })
         val numsRow = LinearLayout(this).apply {
@@ -232,13 +233,13 @@ class MainActivity : AppCompatActivity() {
             c.addView(TextView(this).apply {
                 text = v
                 setTextColor(Color.WHITE)
-                textSize = 12f
+                textSize = spScale(11.5f)
                 typeface = Typeface.DEFAULT_BOLD
             })
             c.addView(TextView(this).apply {
                 text = lbl
                 setTextColor(Color.LTGRAY)
-                textSize = 9f
+                textSize = spScale(8.5f)
             })
             numsRow.addView(c, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         }
@@ -253,19 +254,19 @@ class MainActivity : AppCompatActivity() {
         proBox.addView(TextView(this).apply {
             text = "👑 Shadow PRO"
             setTextColor(Color.parseColor("#FFD166"))
-            textSize = 12f
+            textSize = spScale(11.5f)
             typeface = Typeface.DEFAULT_BOLD
         })
         proBox.addView(Button(this).apply {
             text = "Upgrade Now >"
             setTextColor(Color.WHITE)
-            textSize = 10f
+            textSize = spScale(9.5f)
             typeface = Typeface.DEFAULT_BOLD
             background = cardBg("#FF9F1C", "#4A2703", 10f, 1)
             setOnClickListener {
                 Toast.makeText(this@MainActivity, "Shadow PRO Active", Toast.LENGTH_SHORT).show()
             }
-        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 58).apply { topMargin = 4 })
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(34)).apply { topMargin = 4 })
 
         statsProRow.addView(
             statsBox,
@@ -326,26 +327,26 @@ class MainActivity : AppCompatActivity() {
 
             addView(TextView(this@MainActivity).apply {
                 text = icon
-                textSize = 18f
+                textSize = spScale(17f)
                 setPadding(0, 0, 8, 0)
             })
             val col = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL }
             col.addView(TextView(this@MainActivity).apply {
                 text = title
                 setTextColor(Color.WHITE)
-                textSize = 12f
+                textSize = spScale(11.5f)
                 typeface = Typeface.DEFAULT_BOLD
             })
             col.addView(TextView(this@MainActivity).apply {
                 text = sub
                 setTextColor(Color.LTGRAY)
-                textSize = 9f
+                textSize = spScale(8.5f)
             })
             addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(TextView(this@MainActivity).apply {
                 text = "›"
                 setTextColor(Color.WHITE)
-                textSize = 16f
+                textSize = spScale(15f)
             })
         }
     }
@@ -390,13 +391,13 @@ class MainActivity : AppCompatActivity() {
             }
             item.addView(TextView(this).apply {
                 text = ic
-                textSize = 13f
+                textSize = spScale(12.5f)
                 gravity = Gravity.CENTER
             })
             item.addView(TextView(this).apply {
                 text = name
                 setTextColor(if (isSel) Color.WHITE else Color.LTGRAY)
-                textSize = 10f
+                textSize = spScale(9.5f)
                 typeface = if (isSel) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
                 gravity = Gravity.CENTER
             })
@@ -448,5 +449,17 @@ class MainActivity : AppCompatActivity() {
             setColor(Color.parseColor(fillHex))
             setStroke(strokeW, Color.parseColor(strokeHex))
         }
+    }
+    private fun dp(value: Int): Int {
+        val density = resources.displayMetrics.density
+        val widthDp = resources.configuration.screenWidthDp.coerceAtLeast(320)
+        val scaleFactor = (widthDp / 390f).coerceIn(0.82f, 1.35f)
+        return Math.round(value * density * scaleFactor)
+    }
+
+    private fun spScale(baseSp: Float): Float {
+        val widthDp = resources.configuration.screenWidthDp.coerceAtLeast(320)
+        val scaleFactor = (widthDp / 390f).coerceIn(0.85f, 1.25f)
+        return baseSp * scaleFactor
     }
 }

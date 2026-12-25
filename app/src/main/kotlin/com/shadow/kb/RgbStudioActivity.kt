@@ -54,6 +54,7 @@ class RgbStudioActivity : AppCompatActivity() {
 
         val scroll = ScrollView(this).apply {
             setBackgroundColor(Color.parseColor("#060103"))
+            isFillViewport = true
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
@@ -62,7 +63,7 @@ class RgbStudioActivity : AppCompatActivity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(14, 14, 14, 24)
+            setPadding(dp(14), dp(14), dp(14), dp(22))
         }
 
         // Top Bar: Back + RGB Studio (Create • Customize • Experience) + Crown
@@ -73,14 +74,14 @@ class RgbStudioActivity : AppCompatActivity() {
         topBar.addView(Button(this).apply {
             text = "<"
             setTextColor(Color.WHITE)
-            textSize = 16f
+            textSize = spScale(15f)
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(Color.parseColor("#190409"))
                 setStroke(3, Color.parseColor(accentHex))
             }
             setOnClickListener { finish() }
-        }, LinearLayout.LayoutParams(78, 78))
+        }, LinearLayout.LayoutParams(dp(44), dp(44)))
 
         val headCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -89,23 +90,23 @@ class RgbStudioActivity : AppCompatActivity() {
         headCol.addView(TextView(this).apply {
             text = "RGB Studio"
             setTextColor(Color.WHITE)
-            textSize = 20f
+            textSize = spScale(19f)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
         })
         headCol.addView(TextView(this).apply {
             text = "Create • Customize • Experience"
             setTextColor(Color.LTGRAY)
-            textSize = 10f
+            textSize = spScale(9.5f)
             gravity = Gravity.CENTER
         })
         topBar.addView(headCol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
         topBar.addView(TextView(this).apply {
             text = "👑"
-            textSize = 20f
+            textSize = spScale(19f)
             gravity = Gravity.CENTER
-        }, LinearLayout.LayoutParams(78, 78))
+        }, LinearLayout.LayoutParams(dp(44), dp(44)))
         root.addView(topBar)
 
         // Live Keyboard Preview Box
@@ -164,13 +165,13 @@ class RgbStudioActivity : AppCompatActivity() {
                 }
                 effCard.addView(TextView(this).apply {
                     text = effIcon
-                    textSize = 16f
+                    textSize = spScale(15f)
                     gravity = Gravity.CENTER
                 })
                 effCard.addView(TextView(this).apply {
                     text = effName
                     setTextColor(Color.WHITE)
-                    textSize = 10f
+                    textSize = spScale(9.5f)
                     typeface = Typeface.DEFAULT_BOLD
                     gravity = Gravity.CENTER
                 })
@@ -194,7 +195,7 @@ class RgbStudioActivity : AppCompatActivity() {
             val dot = Button(this).apply {
                 text = if (hex.equals(accentHex, true)) "✓" else ""
                 setTextColor(Color.WHITE)
-                textSize = 11f
+                textSize = spScale(10.5f)
                 minWidth = 0
                 minimumWidth = 0
                 setPadding(0, 0, 0, 0)
@@ -209,7 +210,7 @@ class RgbStudioActivity : AppCompatActivity() {
                     renderRgbStudio()
                 }
             }
-            swatchRow.addView(dot, LinearLayout.LayoutParams(48, 48).apply {
+            swatchRow.addView(dot, LinearLayout.LayoutParams(dp(30), dp(30)).apply {
                 if (idx > 0) leftMargin = 6
             })
         }
@@ -221,7 +222,7 @@ class RgbStudioActivity : AppCompatActivity() {
         root.addView(TextView(this).apply {
             text = "☀ Brightness: $brightness%"
             setTextColor(Color.WHITE)
-            textSize = 12f
+            textSize = spScale(11.5f)
             typeface = Typeface.DEFAULT_BOLD
             setPadding(2, 10, 2, 2)
         })
@@ -243,7 +244,7 @@ class RgbStudioActivity : AppCompatActivity() {
         root.addView(TextView(this).apply {
             text = "🕒 Animation Speed: $speed%"
             setTextColor(Color.WHITE)
-            textSize = 12f
+            textSize = spScale(11.5f)
             typeface = Typeface.DEFAULT_BOLD
             setPadding(2, 4, 2, 2)
         })
@@ -290,20 +291,20 @@ class RgbStudioActivity : AppCompatActivity() {
             }
             card.addView(TextView(this).apply {
                 text = ic
-                textSize = 16f
+                textSize = spScale(15f)
                 setPadding(0, 0, 10, 0)
             })
             val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             col.addView(TextView(this).apply {
                 text = pair.first
                 setTextColor(Color.WHITE)
-                textSize = 12f
+                textSize = spScale(11.5f)
                 typeface = Typeface.DEFAULT_BOLD
             })
             col.addView(TextView(this).apply {
                 text = pair.second
                 setTextColor(Color.LTGRAY)
-                textSize = 10f
+                textSize = spScale(9.5f)
             })
             card.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             card.addView(Switch(this).apply {
@@ -326,19 +327,19 @@ class RgbStudioActivity : AppCompatActivity() {
         actionRow.addView(Button(this).apply {
             text = "💾 Save Preset"
             setTextColor(Color.WHITE)
-            textSize = 12f
+            textSize = spScale(11.5f)
             typeface = Typeface.DEFAULT_BOLD
             background = cardBg("#8A1C2A", "#190409", 14f, 2)
             setOnClickListener {
                 syncToKeyboard()
                 Toast.makeText(this@RgbStudioActivity, "RGB Preset Saved", Toast.LENGTH_SHORT).show()
             }
-        }, LinearLayout.LayoutParams(0, 82, 1f).apply { rightMargin = 8 })
+        }, LinearLayout.LayoutParams(0, dp(46), 1f).apply { rightMargin = 8 })
 
         actionRow.addView(Button(this).apply {
             text = "✓ Apply to Keyboard"
             setTextColor(Color.WHITE)
-            textSize = 12f
+            textSize = spScale(11.5f)
             typeface = Typeface.DEFAULT_BOLD
             background = cardBg("#FF2A3C", "#8E0D1B", 14f, 2)
             setOnClickListener {
@@ -346,7 +347,7 @@ class RgbStudioActivity : AppCompatActivity() {
                 syncToKeyboard()
                 Toast.makeText(this@RgbStudioActivity, "Applied to Shadow Keyboard", Toast.LENGTH_SHORT).show()
             }
-        }, LinearLayout.LayoutParams(0, 82, 1.25f))
+        }, LinearLayout.LayoutParams(0, dp(46), 1.25f))
         root.addView(actionRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             topMargin = 12
         })
@@ -385,13 +386,13 @@ class RgbStudioActivity : AppCompatActivity() {
             }
             cell.addView(TextView(this).apply {
                 text = ic
-                textSize = 13f
+                textSize = spScale(12.5f)
                 gravity = Gravity.CENTER
             })
             cell.addView(TextView(this).apply {
                 text = lbl
                 setTextColor(if (sel) Color.WHITE else Color.LTGRAY)
-                textSize = 10f
+                textSize = spScale(9.5f)
                 typeface = if (sel) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
                 gravity = Gravity.CENTER
             })
@@ -422,7 +423,7 @@ class RgbStudioActivity : AppCompatActivity() {
         return TextView(this).apply {
             text = label
             setTextColor(Color.WHITE)
-            textSize = 10f
+            textSize = spScale(9.5f)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             setPadding(2, 6, 2, 6)
@@ -457,5 +458,17 @@ class RgbStudioActivity : AppCompatActivity() {
             setColor(Color.parseColor(fillHex))
             setStroke(strokeW, Color.parseColor(strokeHex))
         }
+    }
+    private fun dp(value: Int): Int {
+        val density = resources.displayMetrics.density
+        val widthDp = resources.configuration.screenWidthDp.coerceAtLeast(320)
+        val scaleFactor = (widthDp / 390f).coerceIn(0.82f, 1.35f)
+        return Math.round(value * density * scaleFactor)
+    }
+
+    private fun spScale(baseSp: Float): Float {
+        val widthDp = resources.configuration.screenWidthDp.coerceAtLeast(320)
+        val scaleFactor = (widthDp / 390f).coerceIn(0.85f, 1.25f)
+        return baseSp * scaleFactor
     }
 }
