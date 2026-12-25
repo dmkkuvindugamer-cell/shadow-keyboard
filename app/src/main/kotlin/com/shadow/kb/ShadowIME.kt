@@ -571,14 +571,20 @@ class ShadowIME : InputMethodService() {
                 gravity = android.view.Gravity.CENTER
             }
             keys.forEachIndexed { kIdx, label ->
+                val lowerCh = label.lowercase().firstOrNull()
+                val sinHint = if (lowerCh != null && lowerCh in sinhalaKeyMap) {
+                    "${label.lowercase()} ${sinhalaKeyMap[lowerCh]}"
+                } else {
+                    label
+                }
                 val btn = android.widget.Button(this).apply {
-                    text = label
+                    text = if (isSinhalaMode && lowerCh != null && lowerCh in sinhalaKeyMap) sinHint else label
                     setTextColor(android.graphics.Color.WHITE)
-                    textSize = 14f
+                    textSize = 12f
                     typeface = android.graphics.Typeface.DEFAULT_BOLD
                     minWidth = 0
                     minimumWidth = 0
-                    setPadding(2, 10, 2, 10)
+                    setPadding(2, 8, 2, 8)
                     background = android.graphics.drawable.GradientDrawable().apply {
                         shape = android.graphics.drawable.GradientDrawable.RECTANGLE
                         cornerRadius = 10f
@@ -588,13 +594,25 @@ class ShadowIME : InputMethodService() {
                     setOnClickListener {
                         when (label) {
                             "⌫" -> currentInputConnection?.deleteSurroundingText(1, 0)
-                            "⇧" -> {}
+                            "⇧" -> {
+                                isSinhalaMode = !isSinhalaMode
+                                android.widget.Toast.makeText(
+                                    this@ShadowIME,
+                                    if (isSinhalaMode) "Sinhala QWERTY ON" else "English QWERTY ON",
+                                    android.widget.Toast.LENGTH_SHORT
+                                ).show()
+                            }
                             else -> {
+                                val raw = if (isSinhalaMode && lowerCh != null) {
+                                    mapSinhalaChar(lowerCh)
+                                } else {
+                                    label.lowercase()
+                                }
                                 val fontStyle = kbPrefs.getString("pref_font_style", "Basic - Sans serif") ?: "Basic - Sans serif"
                                 val out = try {
-                                    stylizeTextForFont(label.lowercase(), fontStyle)
+                                    stylizeTextForFont(raw, fontStyle)
                                 } catch (_: Exception) {
-                                    label.lowercase()
+                                    raw
                                 }
                                 currentInputConnection?.commitText(out, 1)
                             }
@@ -615,5 +633,22 @@ class ShadowIME : InputMethodService() {
             container.addView(rowView, rowLp)
         }
         return container
+    }
+
+    private var isSinhalaMode: Boolean
+        get() = kbPrefs.getBoolean("pref_sinhala_mode", true)
+        set(value) { kbPrefs.edit().putBoolean("pref_sinhala_mode", value).apply() }
+
+    private val sinhalaKeyMap: Map<Char, String> = mapOf(
+        'q' to "ං", 'w' to "ව්", 'e' to "එ", 'r' to "ර", 't' to "ට",
+        'y' to "ය", 'u' to "උ", 'i' to "ඉ", 'o' to "ඔ", 'p' to "ප",
+        'a' to "අ", 's' to "ස", 'd' to "ද", 'f' to "ෆ", 'g' to "ග",
+        'h' to "හ", 'j' to "ජ", 'k' to "ක", 'l' to "ල",
+        'z' to "ඦ", 'x' to "ඪ", 'c' to "ච", 'v' to "ව", 'b' to "බ",
+        'n' to "න", 'm' to "ම"
+    )
+
+    private fun mapSinhalaChar(lowerCh: Char): String {
+        return sinhalaKeyMap[lowerCh] ?: lowerCh.toString()
     }
 }
