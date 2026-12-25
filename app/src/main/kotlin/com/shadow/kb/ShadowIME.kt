@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.inputmethodservice.InputMethodService
 import android.os.Build
@@ -163,7 +164,7 @@ class ShadowIME : InputMethodService() {
                 minWidth = 0
                 minimumWidth = 0
                 setPadding(2, 2, 2, 2)
-                background = Color.TRANSPARENT
+                background = ColorDrawable(Color.TRANSPARENT)
                 setOnClickListener {
                     when (label) {
                         "😊" -> toggleIosEmojiPicker()
@@ -199,7 +200,7 @@ class ShadowIME : InputMethodService() {
                 minWidth = 0
                 minimumWidth = 0
                 setPadding(4, 2, 4, 2)
-                background = Color.TRANSPARENT
+                background = ColorDrawable(Color.TRANSPARENT)
                 setOnClickListener { commitStyledText("$word ") }
             }, LinearLayout.LayoutParams(0, 60, 1f))
             if (sIdx < suggestions.lastIndex) {
@@ -215,7 +216,7 @@ class ShadowIME : InputMethodService() {
             minWidth = 0
             minimumWidth = 0
             setPadding(4, 2, 4, 2)
-            background = Color.TRANSPARENT
+            background = ColorDrawable(Color.TRANSPARENT)
             setOnClickListener { requestHideSelf(0) }
         }, LinearLayout.LayoutParams(0, 60, 0.45f))
         mainContainer.addView(
