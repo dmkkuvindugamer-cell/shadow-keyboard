@@ -250,6 +250,30 @@ class StudioActivity : AppCompatActivity() {
         }
     }
 
+    private fun showFontCategoryDialog(title: String) {
+        val cats = FontCatalog.categories.keys.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("$title - Category")
+            .setItems(cats) { _, which ->
+                val catName = cats[which]
+                val styles = FontCatalog.categories[catName].orEmpty().toTypedArray()
+                AlertDialog.Builder(this)
+                    .setTitle("$catName Fonts")
+                    .setItems(styles) { _, sIdx ->
+                        val chosen = "$catName - ${styles[sIdx]}"
+                        prefs.edit()
+                            .putString("pref_font_category", catName)
+                            .putString("pref_font_style", chosen)
+                            .apply()
+                        syncKeyboard()
+                        renderStudio()
+                        Toast.makeText(this, "Font set: $chosen", Toast.LENGTH_SHORT).show()
+                    }
+                    .show()
+            }
+            .show()
+    }
+
     private fun showChoiceDialog(title: String, key: String, options: List<String>) {
         AlertDialog.Builder(this)
             .setTitle(title)
