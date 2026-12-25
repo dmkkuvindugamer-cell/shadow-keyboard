@@ -170,16 +170,13 @@ class MainActivity : AppCompatActivity() {
             background = neonCard("#FF6D00", "#190609", 20f)
         }
         proCard.addView(TextView(this).apply {
-            text = "SHADOW KEYBOARD
-ULTIMATE PRO"
+            text = "SHADOW KEYBOARD\nULTIMATE PRO"
             setTextColor(Color.parseColor("#FFD600"))
             textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
         })
         proCard.addView(TextView(this).apply {
-            text = "✓ More Themes
-✓ Powerful AI
-✓ Next Level Experience"
+            text = "✓ More Themes\n✓ Powerful AI\n✓ Next Level Experience"
             setTextColor(Color.WHITE)
             textSize = 11f
             setPadding(0, 8, 0, 10)
