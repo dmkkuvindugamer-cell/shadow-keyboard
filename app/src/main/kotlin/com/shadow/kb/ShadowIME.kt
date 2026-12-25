@@ -635,7 +635,6 @@ class ShadowIME : InputMethodService() {
         return container
     }
 
-    private var isSinhalaMode: Boolean
         get() = kbPrefs.getBoolean("pref_sinhala_mode", true)
         set(value) { kbPrefs.edit().putBoolean("pref_sinhala_mode", value).apply() }
 
