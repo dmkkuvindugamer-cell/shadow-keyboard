@@ -437,7 +437,7 @@ class StudioActivity : AppCompatActivity() {
 
         // Category Pills Row (Themes, Fonts, Stickers, Sounds, Effects, Premium)
         val pillScroll = HorizontalScrollView(this).apply {
-            horizontalScrollBarEnabled = false
+            isHorizontalScrollBarEnabled = false
             setPadding(0, dp(10), 0, dp(8))
         }
         val pillRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
