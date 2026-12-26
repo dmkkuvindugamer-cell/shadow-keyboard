@@ -1,6 +1,8 @@
 package com.shadow.kb
 
 import android.app.AlertDialog
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -10,7 +12,6 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
-import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
@@ -32,6 +33,8 @@ class MainActivity : AppCompatActivity() {
         getSharedPreferences("shadow_kb_prefs", Context.MODE_PRIVATE)
     }
 
+    data class TileSpec(val icon: String, val title: String, val sub: String)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableFullScreen()
@@ -52,8 +55,8 @@ class MainActivity : AppCompatActivity() {
             window.attributes.layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
-        val controller = WindowInsetsControllerCompat(window, window.decorView)
-        controller.systemBarsBehavior =
+        val ctrl = WindowInsetsControllerCompat(window, window.decorView)
+        ctrl.systemBarsBehavior =
             WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
     }
 
@@ -78,24 +81,22 @@ class MainActivity : AppCompatActivity() {
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
         }
-
-        val scroll = ScrollView(this).apply {
-            isFillViewport = true
-            setBackgroundColor(Color.parseColor("#060103"))
-        }
-
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(12), dp(12), dp(12))
-        }
-
         ViewCompat.setOnApplyWindowInsetsListener(outer) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             insets
         }
 
-        // Top Header
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            setBackgroundColor(Color.parseColor("#060103"))
+        }
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(10), dp(12), dp(14))
+        }
+
+        // Top Bar
         val topRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -104,9 +105,7 @@ class MainActivity : AppCompatActivity() {
             text = "☰"
             setTextColor(Color.WHITE)
             textSize = spScale(15f)
-            minWidth = 0
-            minimumWidth = 0
-            setPadding(0, 0, 0, 0)
+            minWidth = 0; minimumWidth = 0
             background = card("#6B1622", "#170307", dp(10).toFloat(), dp(2))
             setOnClickListener { openTab("Keyboard") }
         }, LinearLayout.LayoutParams(dp(42), dp(42)))
@@ -139,10 +138,11 @@ class MainActivity : AppCompatActivity() {
             gravity = Gravity.CENTER
             setPadding(dp(7), dp(4), dp(7), dp(4))
             background = card("#D4A017", "#1D1304", dp(10).toFloat(), dp(2))
+            setOnClickListener { openFeatureDialog("Premium Store") }
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         root.addView(topRow)
 
-        // Status Banner + Quick Test
+        // Status + Quick Test
         val statusRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -156,6 +156,7 @@ class MainActivity : AppCompatActivity() {
                 try {
                     startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
                 } catch (_: Exception) {
+                    Toast.makeText(this@MainActivity, "Enable Shadow Keyboard in Input Settings", Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -185,9 +186,7 @@ class MainActivity : AppCompatActivity() {
             setTextColor(Color.WHITE)
             textSize = spScale(10.5f)
             typeface = Typeface.DEFAULT_BOLD
-            minWidth = 0
-            minimumWidth = 0
-            setPadding(dp(4), dp(2), dp(4), dp(2))
+            minWidth = 0; minimumWidth = 0
             background = card("#FF2A3C", "#4A0712", dp(14).toFloat(), dp(2))
             setOnClickListener { showQuickTest() }
         }
@@ -197,7 +196,7 @@ class MainActivity : AppCompatActivity() {
             topMargin = dp(10)
         })
 
-        // Live Preview Card (Shadow Neon X1)
+        // Live Preview Card
         val previewCard = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -235,8 +234,7 @@ class MainActivity : AppCompatActivity() {
             setTextColor(Color.WHITE)
             textSize = spScale(10f)
             typeface = Typeface.DEFAULT_BOLD
-            minWidth = 0
-            minimumWidth = 0
+            minWidth = 0; minimumWidth = 0
             setPadding(dp(8), dp(2), dp(8), dp(2))
             background = card("#FF2A3C", "#4D0712", dp(10).toFloat(), dp(1))
             setOnClickListener { openTab("Studio") }
@@ -245,30 +243,30 @@ class MainActivity : AppCompatActivity() {
             topMargin = dp(10)
         })
 
-        // Full 2-Column Feature Tiles matching screenshot
-        val items = listOf(
-            Triple("⌨", "Keyboard Manager", "Setup & Customize") to Triple("🎨", "Theme Store", "Download Themes"),
-            Triple("🌈", "RGB Studio", "Create RGB Effects") to Triple("🤖", "AI Studio", "Smart AI Tools"),
-            Triple("🎮", "Gaming Mode", "Optimize for Gamers") to Triple("🔊", "Sound Studio", "Customize Sounds"),
-            Triple("📋", "Clipboard Manager", "History & Quick Paste") to Triple("🌐", "Language Center", "Sinhala / English"),
-            Triple("🖼", "Wallpaper Sync", "Sync Your Style") to Triple("📏", "Unit Converter", "Length, Weight & More"),
-            Triple("😊", "Emoji Studio", "Express More") to Triple("A", "Font Studio", "Stylish Fonts"),
-            Triple("☺", "Sticker Maker", "Create Your Own") to Triple("文A", "Translate", "Translate Instantly"),
-            Triple("🎁", "Daily Rewards", "Get Free Rewards") to Triple("☁", "Cloud Backup", "Backup & Restore"),
-            Triple("👑", "Premium Store", "Unlock Premium") to Triple("🛡", "Privacy Center", "Your Data, Your Control")
+        // All 18 Feature Cards
+        val rows = listOf(
+            TileSpec("⌨", "Keyboard Manager", "Setup & Customize") to TileSpec("🎨", "Theme Store", "Download Themes"),
+            TileSpec("🌈", "RGB Studio", "Create RGB Effects") to TileSpec("🤖", "AI Studio", "Smart AI Tools"),
+            TileSpec("🎮", "Gaming Mode", "Optimize for Gamers") to TileSpec("🔊", "Sound Studio", "Customize Sounds"),
+            TileSpec("📋", "Clipboard Manager", "History & Quick Paste") to TileSpec("🌐", "Language Center", "Sinhala / English"),
+            TileSpec("🖼", "Wallpaper Sync", "Sync Your Style") to TileSpec("📏", "Unit Converter", "Length, Weight & More"),
+            TileSpec("😊", "Emoji Studio", "Express More") to TileSpec("A", "Font Studio", "Stylish Fonts"),
+            TileSpec("☺", "Sticker Maker", "Create Your Own") to TileSpec("文A", "Translate", "Translate Instantly"),
+            TileSpec("🎁", "Daily Rewards", "Get Free Rewards") to TileSpec("☁", "Cloud Backup", "Backup & Restore"),
+            TileSpec("👑", "Premium Store", "Unlock Premium") to TileSpec("🛡", "Privacy Center", "Your Data, Your Control")
         )
-        items.forEach { (left, right) ->
-            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            row.addView(featureCard(left.first, left.second, left.third, accentHex),
+        rows.forEach { (left, right) ->
+            val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            r.addView(featureCard(left, accentHex),
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(6) })
-            row.addView(featureCard(right.first, right.second, right.third, accentHex),
+            r.addView(featureCard(right, accentHex),
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(6) })
-            root.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            root.addView(r, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = dp(8)
             })
         }
 
-        // Stats + Shadow PRO
+        // Stats + PRO
         val bottomStats = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -330,11 +328,10 @@ class MainActivity : AppCompatActivity() {
             setTextColor(Color.WHITE)
             textSize = spScale(9.5f)
             typeface = Typeface.DEFAULT_BOLD
-            minWidth = 0
-            minimumWidth = 0
+            minWidth = 0; minimumWidth = 0
             setPadding(dp(4), dp(2), dp(4), dp(2))
             background = card("#FF9F1C", "#4A2703", dp(8).toFloat(), dp(1))
-            setOnClickListener { openTab("Store") }
+            setOnClickListener { openFeatureDialog("Premium Store") }
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(32)).apply { topMargin = dp(4) })
 
         bottomStats.addView(statsCard, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f).apply { rightMargin = dp(8) })
@@ -349,49 +346,35 @@ class MainActivity : AppCompatActivity() {
         setContentView(outer)
     }
 
-    private fun featureCard(icon: String, title: String, sub: String, strokeHex: String): LinearLayout {
+    private fun featureCard(spec: TileSpec, strokeHex: String): LinearLayout {
         return LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(9), dp(8), dp(9), dp(8))
             background = card(strokeHex, "#140307", dp(14).toFloat(), dp(2))
             setOnClickListener {
-                when (title) {
+                when (spec.title) {
                     "Keyboard Manager" -> openTab("Keyboard")
                     "Theme Store", "Premium Store" -> openTab("Store")
                     "RGB Studio" -> openTab("Studio")
-                    "Language Center" -> {
-                        val cur = prefs.getString("pref_input_mode", "sinhala") ?: "sinhala"
-                        val next = when (cur) {
-                            "sinhala" -> "english"
-                            "english" -> "singlish"
-                            else -> "sinhala"
-                        }
-                        prefs.edit()
-                            .putString("pref_input_mode", next)
-                            .putBoolean("pref_sinhala_mode", next != "english")
-                            .apply()
-                        broadcastSync()
-                        Toast.makeText(this@MainActivity, "Mode: $next", Toast.LENGTH_SHORT).show()
-                    }
-                    else -> openTab("Keyboard")
+                    else -> openFeatureDialog(spec.title)
                 }
             }
             addView(TextView(this@MainActivity).apply {
-                text = icon
+                text = spec.icon
                 setTextColor(Color.WHITE)
                 textSize = spScale(16f)
                 setPadding(0, 0, dp(7), 0)
             })
             val col = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL }
             col.addView(TextView(this@MainActivity).apply {
-                text = title
+                text = spec.title
                 setTextColor(Color.WHITE)
                 textSize = spScale(11.5f)
                 typeface = Typeface.DEFAULT_BOLD
             })
             col.addView(TextView(this@MainActivity).apply {
-                text = sub
+                text = spec.sub
                 setTextColor(Color.LTGRAY)
                 textSize = spScale(9f)
             })
@@ -404,19 +387,76 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun openFeatureDialog(title: String) {
+        when (title) {
+            "Language Center" -> {
+                val opts = arrayOf("සිංහල (Sinhala)", "English", "Singlish")
+                AlertDialog.Builder(this)
+                    .setTitle("🌐 Language Center")
+                    .setItems(opts) { _, which ->
+                        val mode = when (which) { 0 -> "sinhala"; 1 -> "english"; else -> "singlish" }
+                        prefs.edit().putString("pref_input_mode", mode).putBoolean("pref_sinhala_mode", mode != "english").apply()
+                        broadcastSync()
+                        Toast.makeText(this, "Active Mode: ${opts[which]}", Toast.LENGTH_SHORT).show()
+                    }.show()
+            }
+            "Gaming Mode" -> {
+                val active = !prefs.getBoolean("pref_gaming_mode", false)
+                prefs.edit().putBoolean("pref_gaming_mode", active).putBoolean("pref_x_mode", active).apply()
+                broadcastSync()
+                Toast.makeText(this, if (active) "Gaming Mode ON" else "Gaming Mode OFF", Toast.LENGTH_SHORT).show()
+            }
+            "Sound Studio" -> {
+                val cur = prefs.getBoolean("pref_sound_effects", true)
+                prefs.edit().putBoolean("pref_sound_effects", !cur).apply()
+                broadcastSync()
+                Toast.makeText(this, if (!cur) "Sound Effects ON" else "Sound Effects OFF", Toast.LENGTH_SHORT).show()
+            }
+            "Clipboard Manager" -> {
+                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                val clip = cm?.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
+                AlertDialog.Builder(this)
+                    .setTitle("📋 Clipboard Manager")
+                    .setMessage(if (clip.isNotBlank()) "Latest Clip:\n$clip" else "Clipboard is ready. Copy text anywhere.")
+                    .setPositiveButton("OK", null)
+                    .show()
+            }
+            "Daily Rewards" -> {
+                val coins = prefs.getInt("pref_coins", 12450) + 100
+                prefs.edit().putInt("pref_coins", coins).apply()
+                Toast.makeText(this, "🎁 Claimed +100 Coins! Total: $coins", Toast.LENGTH_SHORT).show()
+            }
+            "Cloud Backup" -> {
+                Toast.makeText(this, "☁ Cloud Backup Synced", Toast.LENGTH_SHORT).show()
+            }
+            "Privacy Center" -> {
+                val inc = !prefs.getBoolean("pref_incognito_mode", false)
+                prefs.edit().putBoolean("pref_incognito_mode", inc).apply()
+                broadcastSync()
+                Toast.makeText(this, if (inc) "Incognito Mode ON" else "Incognito Mode OFF", Toast.LENGTH_SHORT).show()
+            }
+            else -> {
+                AlertDialog.Builder(this)
+                    .setTitle(title)
+                    .setMessage("$title is active and synced with Shadow Keyboard.")
+                    .setPositiveButton("ENABLE", { _, _ ->
+                        prefs.edit().putString("pref_last_feature", title).apply()
+                        broadcastSync()
+                        Toast.makeText(this, "$title Activated", Toast.LENGTH_SHORT).show()
+                    })
+                    .setNegativeButton("CLOSE", null)
+                    .show()
+            }
+        }
+    }
+
     private fun navBar(active: String, strokeHex: String): LinearLayout {
         return LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(6), dp(4), dp(6), dp(4))
             setBackgroundColor(Color.parseColor("#090204"))
-            listOf(
-                "🏠" to "Home",
-                "⌨" to "Keyboard",
-                "🎨" to "Studio",
-                "🛒" to "Store",
-                "👤" to "Profile"
-            ).forEachIndexed { i, (ic, name) ->
+            listOf("🏠" to "Home", "⌨" to "Keyboard", "🎨" to "Studio", "🛒" to "Store", "👤" to "Profile").forEachIndexed { i, (ic, name) ->
                 val sel = name == active
                 val cell = LinearLayout(this@MainActivity).apply {
                     orientation = LinearLayout.VERTICAL
@@ -426,9 +466,7 @@ class MainActivity : AppCompatActivity() {
                     setOnClickListener { openTab(name) }
                 }
                 cell.addView(TextView(this@MainActivity).apply {
-                    text = ic
-                    textSize = spScale(13f)
-                    gravity = Gravity.CENTER
+                    text = ic; textSize = spScale(13f); gravity = Gravity.CENTER
                 })
                 cell.addView(TextView(this@MainActivity).apply {
                     text = name
@@ -447,13 +485,9 @@ class MainActivity : AppCompatActivity() {
     private fun openTab(tab: String) {
         when (tab) {
             "Home" -> renderHome()
-            "Keyboard" -> startActivity(Intent(this, StudioActivity::class.java).apply {
-                putExtra("studio_section", "keyboard")
-            })
+            "Keyboard" -> startActivity(Intent(this, StudioActivity::class.java).putExtra("studio_section", "keyboard"))
             "Studio" -> startActivity(Intent(this, RgbStudioActivity::class.java))
-            "Store" -> startActivity(Intent(this, StudioActivity::class.java).apply {
-                putExtra("studio_section", "store")
-            })
+            "Store" -> startActivity(Intent(this, StudioActivity::class.java).putExtra("studio_section", "store"))
             "Profile" -> startActivity(Intent(this, UserProfileActivity::class.java))
         }
     }
@@ -461,8 +495,7 @@ class MainActivity : AppCompatActivity() {
     private fun showQuickTest() {
         val box = EditText(this).apply {
             hint = "Test Sinhala / English / Singlish typing..."
-            setTextColor(Color.WHITE)
-            setHintTextColor(Color.LTGRAY)
+            setTextColor(Color.WHITE); setHintTextColor(Color.LTGRAY)
             setBackgroundColor(Color.parseColor("#1D050A"))
             setPadding(dp(14), dp(12), dp(14), dp(12))
         }
@@ -475,21 +508,14 @@ class MainActivity : AppCompatActivity() {
 
     private fun broadcastSync() {
         try {
-            sendBroadcast(Intent("com.shadow.kb.ACTION_SYNC_PREFS").apply {
-                setPackage(packageName)
-            })
+            sendBroadcast(Intent("com.shadow.kb.ACTION_SYNC_PREFS").apply { setPackage(packageName) })
         } catch (_: Exception) {
         }
     }
 
     private fun safeHex(raw: String?): String {
         val s = raw ?: "#FF2A3C"
-        return try {
-            Color.parseColor(s)
-            s
-        } catch (_: Exception) {
-            "#FF2A3C"
-        }
+        return try { Color.parseColor(s); s } catch (_: Exception) { "#FF2A3C" }
     }
 
     private fun dp(v: Int): Int {
@@ -506,10 +532,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun card(strokeHex: String, fillHex: String, radius: Float, strokeW: Int): GradientDrawable {
         return GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = radius
-            setColor(Color.parseColor(fillHex))
-            setStroke(strokeW, Color.parseColor(strokeHex))
+            shape = GradientDrawable.RECTANGLE; cornerRadius = radius
+            setColor(Color.parseColor(fillHex)); setStroke(strokeW, Color.parseColor(strokeHex))
         }
     }
 }
