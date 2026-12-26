@@ -389,30 +389,62 @@ class ShadowIME : InputMethodService() {
         }
     }
 
-    private fun handleSinhalaKey(lowerCh: Char) {
-        val ic = currentInputConnection ?: return
-        val mapped = sinhalaHintMap[lowerCh] ?: lowerCh.toString()
+    private val pillamByKey: Map<Char, String> = mapOf(
+        'a' to "",
+        'A' to "ා",
+        'q' to "ැ",
+        'Q' to "ෑ",
+        'i' to "ි",
+        'I' to "ී",
+        'u' to "ු",
+        'U' to "ູ",
+        'e' to "ෙ",
+        'E' to "ේ",
+        'o' to "ො",
+        'O' to "ෝ"
+    )
+
+    private fun stripTrailingHalIfAny(ic: android.view.inputmethod.InputConnection): Char? {
         val before = ic.getTextBeforeCursor(2, 0)?.toString().orEmpty()
-        if (before.endsWith("්") && before.length >= 2) {
+        if (before.length >= 2 && before.endsWith("්")) {
             val base = before[before.length - 2]
             if (base in baseConsonants) {
-                val pillam = when (lowerCh) {
-                    'a' -> ""
-                    'e' -> "ෙ"
-                    'i' -> "ි"
-                    'u' -> "ු"
-                    'o' -> "ො"
-                    else -> null
-                }
-                if (pillam != null) {
-                    ic.deleteSurroundingText(1, 0)
-                    ic.commitText(stylizeTextForFont("$base$pillam", currentFont()), 1)
-                    return
-                }
+                ic.deleteSurroundingText(1, 0)
+                return base
             }
         }
+        return null
+    }
+
+    private fun applyPillamCleanly(ic: android.view.inputmethod.InputConnection, ch: Char): Boolean {
+        val pillam = pillamByKey[ch] ?: return false
+        val base = stripTrailingHalIfAny(ic)
+        if (base != null) {
+            ic.commitText(stylizeTextForFont("$base$pillam", currentFont()), 1)
+            return true
+        }
+        val before = ic.getTextBeforeCursor(1, 0)?.toString().orEmpty()
+        val last = before.lastOrNull()
+        if (last != null && last in baseConsonants) {
+            ic.deleteSurroundingText(1, 0)
+            ic.commitText(stylizeTextForFont("$last$pillam", currentFont()), 1)
+            return true
+        }
+        return false
+    }
+
+    private fun handleSinhalaKey(lowerCh: Char) {
+        val ic = currentInputConnection ?: return
+        if (applyPillamCleanly(ic, lowerCh)) {
+            return
+        }
+        val mapped = sinhalaHintMap[lowerCh] ?: lowerCh.toString()
         val first = mapped.firstOrNull()
-        val out = if (autoHalOnTap && first != null && first in baseConsonants && !mapped.endsWith("්")) "${first}්" else mapped
+        val out = if (autoHalOnTap && first != null && first in baseConsonants && !mapped.endsWith("්")) {
+            "${first}්"
+        } else {
+            mapped
+        }
         commitStyledText(out)
     }
 
@@ -424,6 +456,9 @@ class ShadowIME : InputMethodService() {
             ic.deleteSurroundingText(singlishBuffer.length - 1, 0)
             ic.commitText(stylizeTextForFont(matched, currentFont()), 1)
             singlishBuffer.clear()
+            return
+        }
+        if (applyPillamCleanly(ic, lowerCh)) {
             return
         }
         handleSinhalaKey(lowerCh)
